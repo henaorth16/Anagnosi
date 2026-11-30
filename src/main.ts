@@ -9,6 +9,7 @@ import {
   showLanding,
   loadFromQueryParam,
 } from "./lib/services";
+import { initTTS } from "./lib/tts";
 
 // ─── App State, DOM Cache, and all services are in src/lib/
 // Icons and the HTML layout template remain here as static UI data.
@@ -16,6 +17,12 @@ import {
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
 const icons = {
+  volume: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
+  stop: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2" ry="2"/></svg>`,
+  prev: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  next: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   logo: `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <rect width="48" height="48" fill="url(#pattern0_1_3)"/>
 <defs>
@@ -61,6 +68,9 @@ appEl.innerHTML = `
         <button id="btn-search-toggle" class="btn btn-icon" title="Search inside document" disabled>
           ${icons.search}
         </button>
+        <button id="btn-tts-toggle" class="btn btn-icon" title="Read aloud / Text to Speech" disabled>
+          ${icons.volume}
+        </button>
         <label class="btn btn-primary" for="doc-upload">
           ${icons.upload}
           <span>Open File</span>
@@ -77,6 +87,30 @@ appEl.innerHTML = `
         <button id="search-next"  class="search-btn" title="Next">${icons.arrowDown}</button>
         <button id="search-close" class="search-btn" title="Close">${icons.close}</button>
       </div>
+    </div>
+
+    <div id="tts-widget" class="tts-widget">
+      <div class="tts-controls-group">
+        <button id="tts-prev" class="tts-btn" title="Previous block">${icons.prev}</button>
+        <button id="tts-play-pause" class="tts-btn tts-btn-primary" title="Play / Pause">${icons.play}</button>
+        <button id="tts-next" class="tts-btn" title="Next block">${icons.next}</button>
+        <button id="tts-stop" class="tts-btn" title="Stop">${icons.stop}</button>
+      </div>
+      <span id="tts-progress" class="tts-progress">0 of 0</span>
+      <div class="tts-settings-inline">
+        <select id="tts-voice-select" class="tts-select" title="Voice">
+          <option value="">Default Voice</option>
+        </select>
+        <select id="tts-rate-select" class="tts-select tts-select-rate" title="Speed">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="1.75">1.75x</option>
+          <option value="2">2.0x</option>
+        </select>
+      </div>
+      <button id="tts-close" class="tts-btn" title="Close">${icons.close}</button>
     </div>
 
     <div class="app-body">
@@ -140,6 +174,31 @@ appEl.innerHTML = `
                 <button class="btn-group-option" data-width="width-wide">Wide</button>
               </div>
             </div>
+            <div class="sidebar-section">
+              <span class="control-grid-label">Read Aloud (Text to Speech)</span>
+              <div class="tts-sidebar-controls">
+                <div style="margin-bottom:0.5rem;">
+                  <span class="control-sublabel">Voice</span>
+                  <select id="sidebar-voice-select" class="tts-select" style="width:100%;margin-top:0.25rem;">
+                    <option value="">Default Browser Voice</option>
+                  </select>
+                </div>
+                <div class="font-size-slider-container" style="margin-bottom:0.5rem;">
+                  <span class="control-sublabel" style="min-width:4rem;">Speed</span>
+                  <input id="slider-tts-rate" type="range" min="0.5" max="2.0" step="0.25" value="${state.ttsRate}" class="font-size-slider" />
+                  <span id="label-tts-rate" class="font-size-preview">${state.ttsRate}x</span>
+                </div>
+                <div class="font-size-slider-container" style="margin-bottom:0.5rem;">
+                  <span class="control-sublabel" style="min-width:4rem;">Pitch</span>
+                  <input id="slider-tts-pitch" type="range" min="0.5" max="1.5" step="0.1" value="${state.ttsPitch}" class="font-size-slider" />
+                  <span id="label-tts-pitch" class="font-size-preview">${state.ttsPitch.toFixed(1)}</span>
+                </div>
+                <button id="btn-sidebar-tts-play" class="btn btn-primary" style="width:100%;margin-top:0.25rem;" disabled>
+                  ${icons.volume}
+                  <span id="label-sidebar-tts-btn">Start Reading</span>
+                </button>
+              </div>
+            </div>
             <div class="sidebar-section" style="margin-top:1rem;">
               <button id="btn-export-html" class="btn" style="width:100%;" disabled>
                 Export Parsed HTML
@@ -194,6 +253,7 @@ appEl.innerHTML = `
 function init() {
   const dom = buildDom();
   initSettingsUI(dom, state);
+  initTTS(dom, state);
   bindEvents(dom, state);
 
   const params = new URLSearchParams(window.location.search);

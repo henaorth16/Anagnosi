@@ -50,6 +50,37 @@ export function buildDom() {
     statWords: document.getElementById("stat-words") as HTMLElement,
     statReadTime: document.getElementById("stat-readtime") as HTMLElement,
     scrollProgress: document.getElementById("scroll-progress") as HTMLElement,
+    btnTtsToggle: document.getElementById("btn-tts-toggle") as HTMLButtonElement,
+    ttsWidget: document.getElementById("tts-widget") as HTMLElement,
+    ttsPlayPause: document.getElementById("tts-play-pause") as HTMLButtonElement,
+    ttsPrev: document.getElementById("tts-prev") as HTMLButtonElement,
+    ttsNext: document.getElementById("tts-next") as HTMLButtonElement,
+    ttsStop: document.getElementById("tts-stop") as HTMLButtonElement,
+    ttsClose: document.getElementById("tts-close") as HTMLButtonElement,
+    ttsProgress: document.getElementById("tts-progress") as HTMLElement,
+    ttsVoiceSelect: document.getElementById(
+      "tts-voice-select",
+    ) as HTMLSelectElement,
+    ttsRateSelect: document.getElementById(
+      "tts-rate-select",
+    ) as HTMLSelectElement,
+    sidebarVoiceSelect: document.getElementById(
+      "sidebar-voice-select",
+    ) as HTMLSelectElement,
+    sliderTtsRate: document.getElementById(
+      "slider-tts-rate",
+    ) as HTMLInputElement,
+    labelTtsRate: document.getElementById("label-tts-rate") as HTMLElement,
+    sliderTtsPitch: document.getElementById(
+      "slider-tts-pitch",
+    ) as HTMLInputElement,
+    labelTtsPitch: document.getElementById("label-tts-pitch") as HTMLElement,
+    btnSidebarTtsPlay: document.getElementById(
+      "btn-sidebar-tts-play",
+    ) as HTMLButtonElement,
+    labelSidebarTtsBtn: document.getElementById(
+      "label-sidebar-tts-btn",
+    ) as HTMLElement,
   };
 }
 

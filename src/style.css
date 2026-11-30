@@ -1083,6 +1083,148 @@ body.theme-oled .local-file-notice code {
   color: var(--accent-color);
 }
 
+/* Floating TTS Player Widget */
+.tts-widget {
+  position: fixed;
+  top: 5.25rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.85rem;
+  gap: 0.65rem;
+  z-index: 95;
+  opacity: 0;
+  pointer-events: none;
+  transition: all var(--transition-normal);
+  backdrop-filter: blur(16px);
+  max-width: 95vw;
+}
+
+.tts-widget.active {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tts-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tts-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  padding: 0;
+}
+
+.tts-btn:hover {
+  background: var(--accent-light);
+  color: var(--accent-color);
+  border-color: var(--border-color);
+}
+
+.tts-btn-primary {
+  background: var(--accent-color);
+  color: #ffffff;
+}
+
+.tts-btn-primary:hover {
+  background: var(--accent-hover);
+  color: #ffffff;
+}
+
+.tts-progress {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-color);
+  min-width: 4.5rem;
+  text-align: center;
+  background: var(--accent-light);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  border: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.tts-settings-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  padding: 0 0.5rem;
+}
+
+.tts-select {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  padding: 0.25rem 0.4rem;
+  outline: none;
+  cursor: pointer;
+  max-width: 140px;
+  text-overflow: ellipsis;
+  transition: border-color var(--transition-fast);
+}
+
+.tts-select:focus {
+  border-color: var(--accent-color);
+}
+
+.tts-select-rate {
+  max-width: 70px;
+  font-family: var(--font-mono);
+}
+
+.control-sublabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* TTS Active Block Highlight */
+.tts-active-block {
+  background: var(--accent-light) !important;
+  border-left: 3px solid var(--accent-color) !important;
+  padding-left: 0.5rem !important;
+  border-radius: var(--radius-xs);
+  transition: all var(--transition-fast);
+  box-shadow: 0 0 0 1px var(--border-active);
+}
+
+@media (max-width: 650px) {
+  .tts-widget {
+    flex-wrap: wrap;
+    top: 4.5rem;
+    padding: 0.5rem;
+    gap: 0.4rem;
+  }
+  .tts-select {
+    max-width: 110px;
+  }
+}
+
 /* Document content parsed html elements styling */
 .document-content {
   color: var(--text-primary);

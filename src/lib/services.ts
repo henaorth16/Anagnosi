@@ -19,6 +19,7 @@ import {
   setSearchMatches,
   setCurrentSearchIndex,
 } from "./state";
+import { resetTTS } from "./tts";
 import type { Dom } from "./dom";
 
 // ─── Theme / Style helpers ────────────────────────────────────────────────────
@@ -217,6 +218,8 @@ export function showLocalFileFallback(
   dom.landingView.style.display = "flex";
   dom.btnSearchToggle.disabled = true;
   dom.btnExportHtml.disabled = true;
+  if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = true;
+  if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = true;
   dom.documentTitleHeader.textContent = "No document open";
 
   const label = options.fileName
@@ -259,6 +262,7 @@ export async function loadDocument(
   format: SupportedFormat,
 ) {
   hideLocalFileNotice(dom);
+  resetTTS(dom, state);
 
   dom.landingView.style.display = "none";
   dom.documentPaper.style.display = "none";
@@ -294,6 +298,8 @@ export async function loadDocument(
     dom.documentPaper.style.display = "block";
     dom.btnSearchToggle.disabled = false;
     dom.btnExportHtml.disabled = false;
+    if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = false;
+    if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = false;
 
     closeSearch(dom);
     dom.canvas.scrollTop = 0;
@@ -306,16 +312,21 @@ export async function loadDocument(
     dom.landingView.style.display = "flex";
     dom.btnSearchToggle.disabled = true;
     dom.btnExportHtml.disabled = true;
+    if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = true;
+    if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = true;
     dom.documentTitleHeader.textContent = "No document open";
   }
 }
 
 export function showLanding(dom: Dom, state: AppState) {
+  resetTTS(dom, state);
   dom.loadingView.style.display = "none";
   dom.documentPaper.style.display = "none";
   dom.landingView.style.display = "flex";
   dom.btnSearchToggle.disabled = true;
   dom.btnExportHtml.disabled = true;
+  if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = true;
+  if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = true;
   dom.documentTitleHeader.textContent = "No document open";
   dom.documentContent.innerHTML = "";
   dom.tocContainer.innerHTML =

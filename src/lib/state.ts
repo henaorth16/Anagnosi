@@ -15,6 +15,9 @@ export interface AppState {
   wordCount: number;
   readingTime: number;
   currentFormat: SupportedFormat | null;
+  ttsRate: number;
+  ttsPitch: number;
+  ttsVoice: string;
 }
 
 export const state: AppState = {
@@ -35,6 +38,9 @@ export const state: AppState = {
   wordCount: 0,
   readingTime: 0,
   currentFormat: null,
+  ttsRate: parseFloat(localStorage.getItem("anagnosi-tts-rate") || "1.0"),
+  ttsPitch: parseFloat(localStorage.getItem("anagnosi-tts-pitch") || "1.0"),
+  ttsVoice: localStorage.getItem("anagnosi-tts-voice") || "",
 };
 
 // ─── Search State ─────────────────────────────────────────────────────────────
