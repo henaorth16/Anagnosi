@@ -223,7 +223,7 @@ appEl.innerHTML = `
             <div class="drop-zone-icon">${icons.upload}</div>
             <div class="drop-zone-text">
               <span class="drop-zone-primary">Drag &amp; drop a file here</span>
-              <span class="drop-zone-secondary">.docx &nbsp;·&nbsp; .xlsx &nbsp;·&nbsp; .pptx &nbsp;·&nbsp; .rtf</span>
+              <span class="drop-zone-secondary">.docx · .xlsx · .pptx · .rtf · .odt · .ods · .odp · .csv · .md · .txt</span>
             </div>
           </div>
           <div class="landing-actions">

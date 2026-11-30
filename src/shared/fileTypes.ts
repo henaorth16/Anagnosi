@@ -3,7 +3,17 @@
  * Single source of truth for extensions, MIME types, and display labels.
  */
 
-export type SupportedFormat = "docx" | "xlsx" | "pptx" | "rtf";
+export type SupportedFormat =
+  | "docx"
+  | "xlsx"
+  | "pptx"
+  | "rtf"
+  | "odt"
+  | "ods"
+  | "odp"
+  | "csv"
+  | "md"
+  | "txt";
 
 export interface FormatInfo {
   ext: SupportedFormat;
@@ -41,6 +51,42 @@ export const FORMAT_MAP: Record<SupportedFormat, FormatInfo> = {
     mimeType: "application/rtf",
     description: "Rich Text Format (.rtf)",
   },
+  odt: {
+    ext: "odt",
+    label: "OpenDocument Text",
+    mimeType: "application/vnd.oasis.opendocument.text",
+    description: "OpenDocument Text (.odt)",
+  },
+  ods: {
+    ext: "ods",
+    label: "OpenDocument Spreadsheet",
+    mimeType: "application/vnd.oasis.opendocument.spreadsheet",
+    description: "OpenDocument Spreadsheet (.ods)",
+  },
+  odp: {
+    ext: "odp",
+    label: "OpenDocument Presentation",
+    mimeType: "application/vnd.oasis.opendocument.presentation",
+    description: "OpenDocument Presentation (.odp)",
+  },
+  csv: {
+    ext: "csv",
+    label: "CSV Spreadsheet",
+    mimeType: "text/csv",
+    description: "Comma-Separated Values (.csv)",
+  },
+  md: {
+    ext: "md",
+    label: "Markdown Document",
+    mimeType: "text/markdown",
+    description: "Markdown (.md)",
+  },
+  txt: {
+    ext: "txt",
+    label: "Plain Text Document",
+    mimeType: "text/plain",
+    description: "Plain Text (.txt)",
+  },
 };
 
 export const SUPPORTED_EXTENSIONS: SupportedFormat[] = [
@@ -48,6 +94,23 @@ export const SUPPORTED_EXTENSIONS: SupportedFormat[] = [
   "xlsx",
   "pptx",
   "rtf",
+  "odt",
+  "ods",
+  "odp",
+  "csv",
+  "md",
+  "txt",
+];
+
+/** Formats intercepted automatically by browser navigation rules. */
+export const INTERCEPT_EXTENSIONS: SupportedFormat[] = [
+  "docx",
+  "xlsx",
+  "pptx",
+  "rtf",
+  "odt",
+  "ods",
+  "odp",
 ];
 
 /** Returns the format for a given filename, or null if unsupported. */
@@ -59,10 +122,10 @@ export function detectFormat(fileName: string): SupportedFormat | null {
   return null;
 }
 
-/** Returns true if the URL path ends with a supported extension (with optional query string). */
+/** Returns true if the URL path ends with a document extension eligible for navigation interception. */
 export function isSupportedUrl(url: string): boolean {
   const lower = url.toLowerCase().split("?")[0];
-  return SUPPORTED_EXTENSIONS.some((ext) => lower.endsWith(`.${ext}`));
+  return INTERCEPT_EXTENSIONS.some((ext) => lower.endsWith(`.${ext}`));
 }
 
 /** The accept string for <input type="file"> */

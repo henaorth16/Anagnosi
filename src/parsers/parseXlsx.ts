@@ -14,7 +14,7 @@ export async function parseXlsx(
   // Dynamic import: xlsx (~900 KB) is only loaded when a .xlsx file is opened
   const XLSX = await import("xlsx");
 
-  const workbook = XLSX.read(arrayBuffer, { type: "array" });
+  const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: "array" });
   const parts: string[] = [];
 
   for (const sheetName of workbook.SheetNames) {

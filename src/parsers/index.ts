@@ -25,7 +25,9 @@ export async function parseFile(
       const { parseDocx } = await import("./parseDocx");
       return parseDocx(arrayBuffer);
     }
-    case "xlsx": {
+    case "xlsx":
+    case "ods":
+    case "csv": {
       const { parseXlsx } = await import("./parseXlsx");
       return parseXlsx(arrayBuffer);
     }
@@ -36,6 +38,22 @@ export async function parseFile(
     case "rtf": {
       const { parseRtf } = await import("./parseRtf");
       return parseRtf(arrayBuffer);
+    }
+    case "odt": {
+      const { parseOdt } = await import("./parseOdt");
+      return parseOdt(arrayBuffer);
+    }
+    case "odp": {
+      const { parseOdp } = await import("./parseOdp");
+      return parseOdp(arrayBuffer);
+    }
+    case "md": {
+      const { parseMarkdown } = await import("./parseMarkdown");
+      return parseMarkdown(arrayBuffer, false);
+    }
+    case "txt": {
+      const { parseMarkdown } = await import("./parseMarkdown");
+      return parseMarkdown(arrayBuffer, true);
     }
     default: {
       const _exhaustive: never = format;

@@ -10,7 +10,11 @@ import {
   isFileUrl,
   isFirefox,
 } from "../shared/browser";
-import { detectFormat, type SupportedFormat } from "../shared/fileTypes";
+import {
+  SUPPORTED_EXTENSIONS,
+  detectFormat,
+  type SupportedFormat,
+} from "../shared/fileTypes";
 import { parseFile } from "../parsers/index";
 import type { AppState } from "./state";
 import {
@@ -320,6 +324,12 @@ export const LOADING_LABELS: Record<SupportedFormat, string> = {
   xlsx: "Parsing Excel spreadsheet…",
   pptx: "Parsing PowerPoint presentation…",
   rtf: "Parsing RTF document…",
+  odt: "Parsing OpenDocument text…",
+  ods: "Parsing OpenDocument spreadsheet…",
+  odp: "Parsing OpenDocument presentation…",
+  csv: "Parsing CSV spreadsheet…",
+  md: "Rendering Markdown document…",
+  txt: "Loading text document…",
 };
 
 /** CSS class added to document-paper to scope format-specific styles */
@@ -681,9 +691,8 @@ export function initDragAndDrop(dom: Dom, state: AppState) {
     if (!file) return;
     const format = detectFormat(file.name);
     if (!format) {
-      alert(
-        "Unsupported file type. Please drop a .docx, .xlsx, .pptx, or .rtf file.",
-      );
+      const supported = SUPPORTED_EXTENSIONS.map((e) => `.${e}`).join(", ");
+      alert(`Unsupported file type. Supported formats: ${supported}.`);
       return;
     }
     const buffer = await file.arrayBuffer();
@@ -810,9 +819,8 @@ export function bindEvents(dom: Dom, state: AppState) {
     if (!file) return;
     const format = detectFormat(file.name);
     if (!format) {
-      alert(
-        "Unsupported file type. Please choose a .docx, .xlsx, .pptx, or .rtf file.",
-      );
+      const supported = SUPPORTED_EXTENSIONS.map((e) => `.${e}`).join(", ");
+      alert(`Unsupported file type. Supported formats: ${supported}.`);
       return;
     }
     const buffer = await file.arrayBuffer();

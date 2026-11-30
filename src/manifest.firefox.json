@@ -22,10 +22,16 @@
     "*://*/*xlsx",
     "*://*/*pptx",
     "*://*/*rtf",
+    "*://*/*odt",
+    "*://*/*ods",
+    "*://*/*odp",
     "file://*/*docx",
     "file://*/*xlsx",
     "file://*/*pptx",
-    "file://*/*rtf"
+    "file://*/*rtf",
+    "file://*/*odt",
+    "file://*/*ods",
+    "file://*/*odp"
   ],
   "action": {
     "default_title": "Open Anagnosi DocX Reader",

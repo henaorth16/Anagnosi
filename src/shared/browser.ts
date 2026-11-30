@@ -3,6 +3,8 @@
  * Does not import webextension-polyfill so the Vercel web build stays lean.
  */
 
+import { detectFormat } from "./fileTypes";
+
 export function isExtensionContext(): boolean {
   const runtime =
     (globalThis as { browser?: { runtime?: { id?: string } } }).browser
@@ -46,16 +48,8 @@ export function fileNameFromUrl(url: string, fallback = "document"): string {
   try {
     const urlObj = new URL(url);
     const lastPart = urlObj.pathname.split("/").filter(Boolean).pop();
-    if (lastPart) {
-      const lower = lastPart.toLowerCase();
-      if (
-        lower.endsWith(".docx") ||
-        lower.endsWith(".xlsx") ||
-        lower.endsWith(".pptx") ||
-        lower.endsWith(".rtf")
-      ) {
-        return decodeURIComponent(lastPart);
-      }
+    if (lastPart && detectFormat(lastPart)) {
+      return decodeURIComponent(lastPart);
     }
   } catch {
     // Malformed URL — use fallback

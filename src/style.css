@@ -1436,8 +1436,10 @@ body.theme-oled .document-content tr:nth-child(even) {
    FORMAT-SPECIFIC STYLES
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── XLSX: spreadsheet tables ───────────────────────────────────────────── */
-.doc-format-xlsx .document-content {
+/* ── XLSX / ODS / CSV: spreadsheet tables ──────────────────────────────── */
+.doc-format-xlsx .document-content,
+.doc-format-ods .document-content,
+.doc-format-csv .document-content {
   padding: 1.5rem;
 }
 
@@ -1489,8 +1491,9 @@ body.theme-oled .document-content tr:nth-child(even) {
   background: var(--bg-app);
 }
 
-/* ── PPTX: slide deck ───────────────────────────────────────────────────── */
-.doc-format-pptx .document-content {
+/* ── PPTX / ODP: slide deck ────────────────────────────────────────────── */
+.doc-format-pptx .document-content,
+.doc-format-odp .document-content {
   padding: 2rem 1.5rem;
 }
 
@@ -1777,4 +1780,43 @@ body.theme-oled .document-content tr:nth-child(even) {
 .resume-toast.visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+.slide-notes {
+  margin-top: 1rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-app);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.slide-notes summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.recent-doc-badge--odt {
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.25);
+  background: rgba(37, 99, 235, 0.08);
+}
+.recent-doc-badge--ods,
+.recent-doc-badge--csv {
+  color: #16a34a;
+  border-color: rgba(22, 163, 74, 0.25);
+  background: rgba(22, 163, 74, 0.08);
+}
+.recent-doc-badge--odp {
+  color: #ea580c;
+  border-color: rgba(234, 88, 12, 0.25);
+  background: rgba(234, 88, 12, 0.08);
+}
+.recent-doc-badge--md,
+.recent-doc-badge--txt {
+  color: #0891b2;
+  border-color: rgba(8, 145, 178, 0.25);
+  background: rgba(8, 145, 178, 0.08);
 }
