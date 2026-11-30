@@ -23,7 +23,14 @@ import {
   setSearchMatches,
   setCurrentSearchIndex,
 } from "./state";
-import { resetTTS, restoreTTSPosition } from "./tts";
+import {
+  closeTTSWidget,
+  nextBlock,
+  prevBlock,
+  resetTTS,
+  restoreTTSPosition,
+  togglePlayPause,
+} from "./tts";
 import {
   clearRecentDocuments,
   computeDocId,
@@ -50,7 +57,9 @@ export function setTheme(dom: Dom, state: AppState, theme: AppState["theme"]) {
     .join(" ");
   dom.body.classList.add(`theme-${theme}`);
   document.querySelectorAll(".theme-option").forEach((opt) => {
-    opt.classList.toggle("active", opt.getAttribute("data-theme") === theme);
+    const active = opt.getAttribute("data-theme") === theme;
+    opt.classList.toggle("active", active);
+    opt.setAttribute("aria-pressed", active.toString());
   });
 }
 
@@ -67,7 +76,9 @@ export function setFontFamily(
     .join(" ");
   dom.documentContent.classList.add(font);
   document.querySelectorAll("[data-font]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-font") === font);
+    const active = btn.getAttribute("data-font") === font;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active.toString());
   });
 }
 
@@ -84,7 +95,9 @@ export function setPageWidth(
     .join(" ");
   dom.documentPaper.classList.add(width);
   document.querySelectorAll("[data-width]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-width") === width);
+    const active = btn.getAttribute("data-width") === width;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active.toString());
   });
 }
 
@@ -94,16 +107,58 @@ export function setLineHeight(dom: Dom, state: AppState, height: number) {
   dom.documentContent.style.setProperty("--line-height", height.toString());
   document.querySelectorAll("[data-spacing]").forEach((btn) => {
     const val = parseFloat(btn.getAttribute("data-spacing") || "1.6");
-    btn.classList.toggle("active", Math.abs(val - height) < 0.05);
+    const active = Math.abs(val - height) < 0.05;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active.toString());
   });
 }
 
+export function setLetterSpacing(dom: Dom, state: AppState, spacing: number) {
+  state.letterSpacing = spacing;
+  localStorage.setItem("anagnosi-letter-spacing", spacing.toString());
+  dom.documentContent.style.setProperty("--letter-spacing", `${spacing}em`);
+  document.querySelectorAll("[data-letter-spacing]").forEach((btn) => {
+    const val = parseFloat(btn.getAttribute("data-letter-spacing") || "0");
+    const active = Math.abs(val - spacing) < 0.005;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active.toString());
+  });
+}
+
+export function syncReadingRulerVisibility(dom: Dom, state: AppState) {
+  if (!dom.readingRuler) return;
+  const hasDoc = dom.documentPaper.style.display !== "none";
+  dom.readingRuler.classList.toggle("active", state.readingRuler && hasDoc);
+}
+
+export function setReadingRuler(dom: Dom, state: AppState, enabled: boolean) {
+  state.readingRuler = enabled;
+  localStorage.setItem("anagnosi-reading-ruler", enabled.toString());
+  if (dom.btnReadingRuler) {
+    dom.btnReadingRuler.classList.toggle("active", enabled);
+    dom.btnReadingRuler.setAttribute("aria-pressed", enabled.toString());
+  }
+  if (dom.labelReadingRuler) {
+    dom.labelReadingRuler.textContent = enabled ? "On" : "Off";
+  }
+  syncReadingRulerVisibility(dom, state);
+}
+
+export function toggleReadingRuler(dom: Dom, state: AppState) {
+  setReadingRuler(dom, state, !state.readingRuler);
+  showResumeToast(
+    dom,
+    state.readingRuler ? "Reading Ruler On" : "Reading Ruler Off",
+  );
+}
+
 export function setFontSize(dom: Dom, state: AppState, size: number) {
-  state.fontSize = size;
-  localStorage.setItem("anagnosi-font-size", size.toString());
-  dom.documentContent.style.setProperty("--font-size", `${size}px`);
-  dom.sliderFontsize.value = size.toString();
-  dom.labelFontsize.textContent = `${size}px`;
+  const clamped = Math.max(14, Math.min(26, size));
+  state.fontSize = clamped;
+  localStorage.setItem("anagnosi-font-size", clamped.toString());
+  dom.documentContent.style.setProperty("--font-size", `${clamped}px`);
+  dom.sliderFontsize.value = clamped.toString();
+  dom.labelFontsize.textContent = `${clamped}px`;
 }
 
 export function initSettingsUI(dom: Dom, state: AppState) {
@@ -111,24 +166,31 @@ export function initSettingsUI(dom: Dom, state: AppState) {
   setFontFamily(dom, state, state.fontFamily);
   setPageWidth(dom, state, state.pageWidth);
   setLineHeight(dom, state, state.lineHeight);
+  setLetterSpacing(dom, state, state.letterSpacing);
   setFontSize(dom, state, state.fontSize);
+  setReadingRuler(dom, state, state.readingRuler);
   updateTabUI(state);
 }
 
 export function updateTabUI(state: AppState) {
   const t = state.activeTab;
-  document
-    .getElementById("tab-outline")!
-    .classList.toggle("active", t === "outline");
-  document
-    .getElementById("tab-settings")!
-    .classList.toggle("active", t === "settings");
+  const tabOutline = document.getElementById("tab-outline")!;
+  const tabSettings = document.getElementById("tab-settings")!;
+  const isOutline = t === "outline";
+  tabOutline.classList.toggle("active", isOutline);
+  tabOutline.setAttribute("aria-selected", isOutline.toString());
+  tabOutline.tabIndex = isOutline ? 0 : -1;
+
+  tabSettings.classList.toggle("active", !isOutline);
+  tabSettings.setAttribute("aria-selected", (!isOutline).toString());
+  tabSettings.tabIndex = !isOutline ? 0 : -1;
+
   (
     document.getElementById("tab-content-outline") as HTMLElement
-  ).style.display = t === "outline" ? "flex" : "none";
+  ).style.display = isOutline ? "flex" : "none";
   (
     document.getElementById("tab-content-settings") as HTMLElement
-  ).style.display = t === "settings" ? "flex" : "none";
+  ).style.display = !isOutline ? "flex" : "none";
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
@@ -293,6 +355,7 @@ export function showLocalFileFallback(
 ) {
   dom.loadingView.style.display = "none";
   dom.documentPaper.style.display = "none";
+  dom.readingRuler?.classList.remove("active");
   dom.landingView.style.display = "flex";
   dom.btnSearchToggle.disabled = true;
   dom.btnExportHtml.disabled = true;
@@ -390,6 +453,7 @@ export async function loadDocument(
 
     dom.loadingView.style.display = "none";
     dom.documentPaper.style.display = "block";
+    syncReadingRulerVisibility(dom, state);
     dom.btnSearchToggle.disabled = false;
     dom.btnExportHtml.disabled = false;
     if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = false;
@@ -470,6 +534,7 @@ export function showLanding(dom: Dom, state: AppState) {
   resetTTS(dom, state);
   dom.loadingView.style.display = "none";
   dom.documentPaper.style.display = "none";
+  dom.readingRuler?.classList.remove("active");
   dom.landingView.style.display = "flex";
   dom.scrollProgress.style.width = "0%";
   dom.btnSearchToggle.disabled = true;
@@ -700,6 +765,12 @@ export function initDragAndDrop(dom: Dom, state: AppState) {
   });
 
   dom.dropZone.addEventListener("click", () => dom.fileInput.click());
+  dom.dropZone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      dom.fileInput.click();
+    }
+  });
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
@@ -789,6 +860,7 @@ export function navigateSearch(dom: Dom, direction: "next" | "prev") {
 export function toggleSearchWidget(dom: Dom) {
   if (dom.btnSearchToggle.disabled) return;
   const isActive = dom.searchWidget.classList.toggle("active");
+  dom.btnSearchToggle.setAttribute("aria-expanded", isActive.toString());
   if (isActive) {
     dom.searchInput.focus();
     if (dom.searchInput.value) triggerSearch(dom);
@@ -799,11 +871,46 @@ export function toggleSearchWidget(dom: Dom) {
 
 export function closeSearch(dom: Dom) {
   dom.searchWidget.classList.remove("active");
+  dom.btnSearchToggle.setAttribute("aria-expanded", "false");
   dom.searchInput.value = "";
   removeHighlights(dom.documentContent);
   setSearchMatches([]);
   setCurrentSearchIndex(-1);
   dom.searchCount.textContent = "0 of 0";
+}
+
+// ─── Sidebar, Shortcuts Modal & Reading Ruler ─────────────────────────────────
+
+let lastFocusedBeforeModal: HTMLElement | null = null;
+
+export function toggleSidebar(dom: Dom, state: AppState) {
+  state.sidebarOpen = !state.sidebarOpen;
+  localStorage.setItem("anagnosi-sidebar-open", state.sidebarOpen.toString());
+  dom.sidebar.classList.toggle("collapsed", !state.sidebarOpen);
+  dom.btnSidebarToggle.setAttribute(
+    "aria-expanded",
+    state.sidebarOpen.toString(),
+  );
+}
+
+export function isShortcutsModalOpen(dom: Dom): boolean {
+  return Boolean(dom.shortcutsModal && !dom.shortcutsModal.hidden);
+}
+
+export function openShortcutsModal(dom: Dom) {
+  if (!dom.shortcutsModal || isShortcutsModalOpen(dom)) return;
+  lastFocusedBeforeModal = document.activeElement as HTMLElement | null;
+  dom.shortcutsModal.hidden = false;
+  dom.btnShortcutsClose?.focus();
+}
+
+export function closeShortcutsModal(dom: Dom) {
+  if (!dom.shortcutsModal || !isShortcutsModalOpen(dom)) return;
+  dom.shortcutsModal.hidden = true;
+  if (lastFocusedBeforeModal && document.contains(lastFocusedBeforeModal)) {
+    lastFocusedBeforeModal.focus();
+  }
+  lastFocusedBeforeModal = null;
 }
 
 // ─── Event bindings ───────────────────────────────────────────────────────────
@@ -832,19 +939,32 @@ export function bindEvents(dom: Dom, state: AppState) {
   dom.btnLoadSample.addEventListener("click", () => loadSampleDoc(dom, state));
   dom.btnHome.addEventListener("click", () => showLanding(dom, state));
 
-  dom.btnSidebarToggle.addEventListener("click", () => {
-    state.sidebarOpen = !state.sidebarOpen;
-    localStorage.setItem("anagnosi-sidebar-open", state.sidebarOpen.toString());
-    dom.sidebar.classList.toggle("collapsed", !state.sidebarOpen);
-  });
+  dom.btnSidebarToggle.addEventListener("click", () =>
+    toggleSidebar(dom, state),
+  );
 
-  document.getElementById("tab-outline")!.addEventListener("click", () => {
+  const tabOutline = document.getElementById("tab-outline")!;
+  const tabSettings = document.getElementById("tab-settings")!;
+
+  tabOutline.addEventListener("click", () => {
     state.activeTab = "outline";
     updateTabUI(state);
   });
-  document.getElementById("tab-settings")!.addEventListener("click", () => {
+  tabSettings.addEventListener("click", () => {
     state.activeTab = "settings";
     updateTabUI(state);
+  });
+
+  [tabOutline, tabSettings].forEach((tab) => {
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        state.activeTab =
+          state.activeTab === "outline" ? "settings" : "outline";
+        updateTabUI(state);
+        (state.activeTab === "outline" ? tabOutline : tabSettings).focus();
+      }
+    });
   });
 
   document.querySelectorAll(".theme-option").forEach((opt) =>
@@ -876,16 +996,69 @@ export function bindEvents(dom: Dom, state: AppState) {
         ),
       ),
     );
+  document
+    .querySelectorAll("[data-letter-spacing]")
+    .forEach((btn) =>
+      btn.addEventListener("click", () =>
+        setLetterSpacing(
+          dom,
+          state,
+          parseFloat(btn.getAttribute("data-letter-spacing") || "0"),
+        ),
+      ),
+    );
   dom.sliderFontsize.addEventListener("input", () =>
     setFontSize(dom, state, parseInt(dom.sliderFontsize.value)),
   );
+
+  if (dom.btnReadingRuler) {
+    dom.btnReadingRuler.addEventListener("click", () =>
+      setReadingRuler(dom, state, !state.readingRuler),
+    );
+  }
+
+  dom.canvas.addEventListener("mousemove", (e) => {
+    if (!state.readingRuler || !dom.readingRuler) return;
+    const rect = dom.canvas.getBoundingClientRect();
+    const y = Math.max(rect.top + 24, Math.min(rect.bottom - 24, e.clientY));
+    dom.readingRuler.style.setProperty("--ruler-y", `${y}px`);
+  });
+
+  if (dom.skipToContent) {
+    dom.skipToContent.addEventListener("click", (e) => {
+      e.preventDefault();
+      const target =
+        dom.documentPaper.style.display !== "none"
+          ? dom.canvas
+          : dom.dropZone;
+      target.focus();
+    });
+  }
+
+  if (dom.btnShortcutsHelp) {
+    dom.btnShortcutsHelp.addEventListener("click", () =>
+      openShortcutsModal(dom),
+    );
+  }
+  if (dom.btnShortcutsClose) {
+    dom.btnShortcutsClose.addEventListener("click", () =>
+      closeShortcutsModal(dom),
+    );
+  }
+  if (dom.shortcutsModal) {
+    dom.shortcutsModal.addEventListener("click", (e) => {
+      if (e.target === dom.shortcutsModal) {
+        closeShortcutsModal(dom);
+      }
+    });
+  }
 
   dom.btnSearchToggle.addEventListener("click", () => toggleSearchWidget(dom));
   dom.searchInput.addEventListener("input", () => triggerSearch(dom));
   dom.searchInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      navigateSearch(dom, "next");
+      navigateSearch(dom, e.shiftKey ? "prev" : "next");
     } else if (e.key === "Escape") closeSearch(dom);
   });
   dom.searchNext.addEventListener("click", () => navigateSearch(dom, "next"));
@@ -893,9 +1066,76 @@ export function bindEvents(dom: Dom, state: AppState) {
   dom.searchClose.addEventListener("click", () => closeSearch(dom));
 
   window.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "f") {
+    const activeEl = document.activeElement as HTMLElement | null;
+    const inEditable =
+      activeEl?.tagName === "INPUT" ||
+      activeEl?.tagName === "TEXTAREA" ||
+      activeEl?.tagName === "SELECT" ||
+      Boolean(activeEl?.isContentEditable);
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
       e.preventDefault();
       toggleSearchWidget(dom);
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+      e.preventDefault();
+      toggleSidebar(dom, state);
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && (e.key === "=" || e.key === "+")) {
+      e.preventDefault();
+      setFontSize(dom, state, state.fontSize + 1);
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key === "-") {
+      e.preventDefault();
+      setFontSize(dom, state, state.fontSize - 1);
+      return;
+    }
+
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      const k = e.key.toLowerCase();
+      if (k === "p" && !dom.btnTtsToggle.disabled) {
+        e.preventDefault();
+        togglePlayPause(dom, state);
+        return;
+      }
+      if (e.key === "ArrowRight" && !dom.btnTtsToggle.disabled) {
+        e.preventDefault();
+        nextBlock(dom, state);
+        return;
+      }
+      if (e.key === "ArrowLeft" && !dom.btnTtsToggle.disabled) {
+        e.preventDefault();
+        prevBlock(dom, state);
+        return;
+      }
+      if (k === "r") {
+        e.preventDefault();
+        toggleReadingRuler(dom, state);
+        return;
+      }
+    }
+
+    if (e.key === "?" && !inEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (isShortcutsModalOpen(dom)) closeShortcutsModal(dom);
+      else openShortcutsModal(dom);
+      return;
+    }
+
+    if (e.key === "Escape") {
+      if (isShortcutsModalOpen(dom)) {
+        closeShortcutsModal(dom);
+      } else if (dom.searchWidget.classList.contains("active")) {
+        closeSearch(dom);
+      } else if (dom.ttsWidget.classList.contains("active")) {
+        closeTTSWidget(dom, state);
+      }
     }
   });
 

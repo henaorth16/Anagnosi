@@ -59,6 +59,23 @@ export function buildDom() {
     statReadTime: document.getElementById("stat-readtime") as HTMLElement,
     scrollProgress: document.getElementById("scroll-progress") as HTMLElement,
     btnTtsToggle: document.getElementById("btn-tts-toggle") as HTMLButtonElement,
+    btnShortcutsHelp: document.getElementById(
+      "btn-shortcuts-help",
+    ) as HTMLButtonElement,
+    btnShortcutsClose: document.getElementById(
+      "btn-shortcuts-close",
+    ) as HTMLButtonElement,
+    shortcutsModal: document.getElementById("shortcuts-modal") as HTMLElement,
+    btnReadingRuler: document.getElementById(
+      "btn-reading-ruler",
+    ) as HTMLButtonElement,
+    labelReadingRuler: document.getElementById(
+      "label-reading-ruler",
+    ) as HTMLElement,
+    readingRuler: document.getElementById("reading-ruler") as HTMLElement,
+    skipToContent: document.getElementById(
+      "skip-to-content",
+    ) as HTMLAnchorElement,
     ttsWidget: document.getElementById("tts-widget") as HTMLElement,
     ttsPlayPause: document.getElementById("tts-play-pause") as HTMLButtonElement,
     ttsPrev: document.getElementById("tts-prev") as HTMLButtonElement,

@@ -40,6 +40,7 @@ const icons = {
   arrowUp: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`,
   arrowDown: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
   book: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5v-15z"/></svg>`,
+  help: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
   gear: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
 };
 
@@ -48,13 +49,15 @@ const icons = {
 const appEl = document.querySelector<HTMLDivElement>("#app")!;
 appEl.innerHTML = `
   <div class="app-container">
-    <div class="scroll-progress-container">
+    <a href="#app-canvas" id="skip-to-content" class="skip-link">Skip to content</a>
+
+    <div class="scroll-progress-container" aria-hidden="true">
       <div id="scroll-progress" class="scroll-progress-bar"></div>
     </div>
 
     <header class="app-header">
       <div class="logo-section">
-        <button id="btn-home" class="logo-icon" title="Back to home">
+        <button id="btn-home" type="button" class="logo-icon" title="Back to home" aria-label="Back to home">
           ${icons.logo}
         </button>
         <span class="logo-text">Anágnosi</span>
@@ -65,11 +68,14 @@ appEl.innerHTML = `
         No document open
       </div>
       <div class="header-actions">
-        <button id="btn-search-toggle" class="btn btn-icon" title="Search inside document" disabled>
+        <button id="btn-search-toggle" type="button" class="btn btn-icon" title="Search inside document (Ctrl/Cmd+F)" aria-label="Search inside document" aria-expanded="false" disabled>
           ${icons.search}
         </button>
-        <button id="btn-tts-toggle" class="btn btn-icon" title="Read aloud / Text to Speech" disabled>
+        <button id="btn-tts-toggle" type="button" class="btn btn-icon" title="Read aloud / Text to Speech (Alt+P)" aria-label="Read aloud" aria-expanded="false" disabled>
           ${icons.volume}
+        </button>
+        <button id="btn-shortcuts-help" type="button" class="btn btn-icon" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          ${icons.help}
         </button>
         <label class="btn btn-primary" for="doc-upload">
           ${icons.upload}
@@ -79,29 +85,29 @@ appEl.innerHTML = `
       </div>
     </header>
 
-    <div id="search-widget" class="search-widget">
-      <input id="search-input" type="text" placeholder="Find text…" class="search-input" />
-      <span id="search-count" class="search-count">0 of 0</span>
+    <div id="search-widget" class="search-widget" role="search" aria-label="Find in document">
+      <input id="search-input" type="text" placeholder="Find text…" aria-label="Find text in document" class="search-input" />
+      <span id="search-count" class="search-count" aria-live="polite">0 of 0</span>
       <div class="search-actions">
-        <button id="search-prev"  class="search-btn" title="Previous">${icons.arrowUp}</button>
-        <button id="search-next"  class="search-btn" title="Next">${icons.arrowDown}</button>
-        <button id="search-close" class="search-btn" title="Close">${icons.close}</button>
+        <button id="search-prev" type="button" class="search-btn" title="Previous match (Shift+Enter)" aria-label="Previous match">${icons.arrowUp}</button>
+        <button id="search-next" type="button" class="search-btn" title="Next match (Enter)" aria-label="Next match">${icons.arrowDown}</button>
+        <button id="search-close" type="button" class="search-btn" title="Close search (Esc)" aria-label="Close search">${icons.close}</button>
       </div>
     </div>
 
-    <div id="tts-widget" class="tts-widget">
+    <div id="tts-widget" class="tts-widget" role="region" aria-label="Read aloud controls">
       <div class="tts-controls-group">
-        <button id="tts-prev" class="tts-btn" title="Previous block">${icons.prev}</button>
-        <button id="tts-play-pause" class="tts-btn tts-btn-primary" title="Play / Pause">${icons.play}</button>
-        <button id="tts-next" class="tts-btn" title="Next block">${icons.next}</button>
-        <button id="tts-stop" class="tts-btn" title="Stop">${icons.stop}</button>
+        <button id="tts-prev" type="button" class="tts-btn" title="Previous block (Alt+Left)" aria-label="Previous block">${icons.prev}</button>
+        <button id="tts-play-pause" type="button" class="tts-btn tts-btn-primary" title="Play / Pause (Alt+P)" aria-label="Play or pause">${icons.play}</button>
+        <button id="tts-next" type="button" class="tts-btn" title="Next block (Alt+Right)" aria-label="Next block">${icons.next}</button>
+        <button id="tts-stop" type="button" class="tts-btn" title="Stop" aria-label="Stop reading">${icons.stop}</button>
       </div>
-      <span id="tts-progress" class="tts-progress">0 of 0</span>
+      <span id="tts-progress" class="tts-progress" aria-live="polite">0 of 0</span>
       <div class="tts-settings-inline">
-        <select id="tts-voice-select" class="tts-select" title="Voice">
+        <select id="tts-voice-select" class="tts-select" title="Voice" aria-label="Select voice">
           <option value="">Default Voice</option>
         </select>
-        <select id="tts-rate-select" class="tts-select tts-select-rate" title="Speed">
+        <select id="tts-rate-select" class="tts-select tts-select-rate" title="Speed" aria-label="Select playback speed">
           <option value="0.75">0.75x</option>
           <option value="1" selected>1.0x</option>
           <option value="1.25">1.25x</option>
@@ -110,17 +116,17 @@ appEl.innerHTML = `
           <option value="2">2.0x</option>
         </select>
       </div>
-      <button id="tts-close" class="tts-btn" title="Close">${icons.close}</button>
+      <button id="tts-close" type="button" class="tts-btn" title="Close" aria-label="Close read aloud bar">${icons.close}</button>
     </div>
 
     <div class="app-body">
-      <aside id="app-sidebar" class="app-sidebar ${state.sidebarOpen ? "" : "collapsed"}">
-        <div class="sidebar-tab-header">
-          <button id="tab-outline"   class="sidebar-tab-btn active">Document Outline</button>
-          <button id="tab-settings"  class="sidebar-tab-btn">Reader Settings</button>
+      <aside id="app-sidebar" class="app-sidebar ${state.sidebarOpen ? "" : "collapsed"}" aria-label="Document navigation and reader settings">
+        <div class="sidebar-tab-header" role="tablist" aria-label="Sidebar panels">
+          <button id="tab-outline" type="button" role="tab" aria-selected="true" aria-controls="tab-content-outline" tabindex="0" class="sidebar-tab-btn active">Document Outline</button>
+          <button id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="tab-content-settings" tabindex="-1" class="sidebar-tab-btn">Reader Settings</button>
         </div>
         <div class="sidebar-tab-content">
-          <div id="tab-content-outline" class="sidebar-section">
+          <div id="tab-content-outline" role="tabpanel" aria-labelledby="tab-outline" class="sidebar-section">
             <div class="sidebar-section-title">Outline</div>
             <div id="toc-container" class="toc-container">
               <div class="toc-empty">No outline available. Load a document to generate the outline.</div>
@@ -133,85 +139,102 @@ appEl.innerHTML = `
               <div class="file-info-meta-row"><span>Est. Read Time</span><span id="stat-readtime">-</span></div>
             </div>
           </div>
-          <div id="tab-content-settings" class="sidebar-section" style="display:none;">
+          <div id="tab-content-settings" role="tabpanel" aria-labelledby="tab-settings" class="sidebar-section" style="display:none;">
             <div class="sidebar-section">
               <span class="control-grid-label">Theme Mode</span>
-              <div class="theme-selector-grid">
-                <div class="theme-option theme-opt-light" data-theme="light">Light</div>
-                <div class="theme-option theme-opt-sepia" data-theme="sepia">Sepia</div>
-                <div class="theme-option theme-opt-dark"  data-theme="dark">Dark</div>
-                <div class="theme-option theme-opt-oled"  data-theme="oled">OLED</div>
+              <div class="theme-selector-grid" role="group" aria-label="Theme mode">
+                <button type="button" class="theme-option theme-opt-light" data-theme="light">Light</button>
+                <button type="button" class="theme-option theme-opt-sepia" data-theme="sepia">Sepia</button>
+                <button type="button" class="theme-option theme-opt-dark"  data-theme="dark">Dark</button>
+                <button type="button" class="theme-option theme-opt-oled"  data-theme="oled">OLED</button>
+                <button type="button" class="theme-option theme-opt-high-contrast" data-theme="high-contrast">High Contrast</button>
               </div>
             </div>
             <div class="sidebar-section">
               <span class="control-grid-label">Typography Style</span>
-              <div class="btn-group">
-                <button class="btn-group-option" data-font="font-serif">Serif</button>
-                <button class="btn-group-option" data-font="font-sans">Sans</button>
-                <button class="btn-group-option" data-font="font-mono">Mono</button>
+              <div class="btn-group btn-group-wrap" role="group" aria-label="Typography style">
+                <button type="button" class="btn-group-option" data-font="font-serif">Serif</button>
+                <button type="button" class="btn-group-option" data-font="font-sans">Sans</button>
+                <button type="button" class="btn-group-option" data-font="font-mono">Mono</button>
+                <button type="button" class="btn-group-option" data-font="font-accessible" title="High-legibility font stack for dyslexia and low vision">Accessible</button>
               </div>
             </div>
             <div class="sidebar-section">
               <span class="control-grid-label">Text Size</span>
               <div class="font-size-slider-container">
-                <input id="slider-fontsize" type="range" min="14" max="26" value="${state.fontSize}" class="font-size-slider" />
+                <input id="slider-fontsize" type="range" min="14" max="26" value="${state.fontSize}" aria-label="Text size" class="font-size-slider" />
                 <span id="label-fontsize" class="font-size-preview">${state.fontSize}px</span>
               </div>
             </div>
             <div class="sidebar-section">
               <span class="control-grid-label">Line Spacing</span>
-              <div class="btn-group">
-                <button class="btn-group-option" data-spacing="1.4">Compact</button>
-                <button class="btn-group-option" data-spacing="1.6">Normal</button>
-                <button class="btn-group-option" data-spacing="1.9">Relaxed</button>
+              <div class="btn-group" role="group" aria-label="Line spacing">
+                <button type="button" class="btn-group-option" data-spacing="1.4">Compact</button>
+                <button type="button" class="btn-group-option" data-spacing="1.6">Normal</button>
+                <button type="button" class="btn-group-option" data-spacing="1.9">Relaxed</button>
+              </div>
+            </div>
+            <div class="sidebar-section">
+              <span class="control-grid-label">Letter Spacing</span>
+              <div class="btn-group" role="group" aria-label="Letter spacing">
+                <button type="button" class="btn-group-option" data-letter-spacing="0">Normal</button>
+                <button type="button" class="btn-group-option" data-letter-spacing="0.03">Wide</button>
+                <button type="button" class="btn-group-option" data-letter-spacing="0.06">Extra</button>
               </div>
             </div>
             <div class="sidebar-section">
               <span class="control-grid-label">Page Width</span>
-              <div class="btn-group">
-                <button class="btn-group-option" data-width="width-narrow">Narrow</button>
-                <button class="btn-group-option" data-width="width-standard">Standard</button>
-                <button class="btn-group-option" data-width="width-wide">Wide</button>
+              <div class="btn-group" role="group" aria-label="Page width">
+                <button type="button" class="btn-group-option" data-width="width-narrow">Narrow</button>
+                <button type="button" class="btn-group-option" data-width="width-standard">Standard</button>
+                <button type="button" class="btn-group-option" data-width="width-wide">Wide</button>
               </div>
+            </div>
+            <div class="sidebar-section">
+              <span class="control-grid-label">Focus Aid</span>
+              <button id="btn-reading-ruler" type="button" class="btn reading-ruler-toggle" aria-pressed="${state.readingRuler}" title="Toggle Reading Ruler focus band (Alt+R)">
+                <span>Reading Ruler</span>
+                <span id="label-reading-ruler" class="reading-ruler-state">${state.readingRuler ? "On" : "Off"}</span>
+              </button>
             </div>
             <div class="sidebar-section">
               <span class="control-grid-label">Read Aloud (Text to Speech)</span>
               <div class="tts-sidebar-controls">
                 <div style="margin-bottom:0.5rem;">
                   <span class="control-sublabel">Voice</span>
-                  <select id="sidebar-voice-select" class="tts-select" style="width:100%;margin-top:0.25rem;">
+                  <select id="sidebar-voice-select" class="tts-select" aria-label="Sidebar voice selection" style="width:100%;margin-top:0.25rem;">
                     <option value="">Default Browser Voice</option>
                   </select>
                 </div>
                 <div class="font-size-slider-container" style="margin-bottom:0.5rem;">
                   <span class="control-sublabel" style="min-width:4rem;">Speed</span>
-                  <input id="slider-tts-rate" type="range" min="0.5" max="2.0" step="0.25" value="${state.ttsRate}" class="font-size-slider" />
+                  <input id="slider-tts-rate" type="range" min="0.5" max="2.0" step="0.25" value="${state.ttsRate}" aria-label="Speech rate" class="font-size-slider" />
                   <span id="label-tts-rate" class="font-size-preview">${state.ttsRate}x</span>
                 </div>
                 <div class="font-size-slider-container" style="margin-bottom:0.5rem;">
                   <span class="control-sublabel" style="min-width:4rem;">Pitch</span>
-                  <input id="slider-tts-pitch" type="range" min="0.5" max="1.5" step="0.1" value="${state.ttsPitch}" class="font-size-slider" />
+                  <input id="slider-tts-pitch" type="range" min="0.5" max="1.5" step="0.1" value="${state.ttsPitch}" aria-label="Speech pitch" class="font-size-slider" />
                   <span id="label-tts-pitch" class="font-size-preview">${state.ttsPitch.toFixed(1)}</span>
                 </div>
-                <button id="btn-sidebar-tts-play" class="btn btn-primary" style="width:100%;margin-top:0.25rem;" disabled>
+                <button id="btn-sidebar-tts-play" type="button" class="btn btn-primary" style="width:100%;margin-top:0.25rem;" disabled>
                   ${icons.volume}
                   <span id="label-sidebar-tts-btn">Start Reading</span>
                 </button>
               </div>
             </div>
             <div class="sidebar-section" style="margin-top:1rem;">
-              <button id="btn-export-html" class="btn" style="width:100%;" disabled>
+              <button id="btn-export-html" type="button" class="btn" style="width:100%;" disabled>
                 Export Parsed HTML
               </button>
             </div>
           </div>
         </div>
-        <button id="btn-sidebar-toggle" class="btn btn-icon btn-sidebar-toggle-chatgpt" title="Toggle Sidebar">
+        <button id="btn-sidebar-toggle" type="button" class="btn btn-icon btn-sidebar-toggle-chatgpt" title="Toggle Sidebar (Ctrl/Cmd+B)" aria-label="Toggle sidebar" aria-expanded="${state.sidebarOpen}">
           ${icons.sidebar}
         </button>
       </aside>
 
-      <main id="app-canvas" class="app-canvas">
+      <main id="app-canvas" class="app-canvas" tabindex="-1">
         <div id="landing-view" class="landing-view">
           <h1 class="landing-title">Anágnosi Document Reader</h1>
           <p class="landing-subtitle">
@@ -219,8 +242,8 @@ appEl.innerHTML = `
             no upload, no server, everything stays on your device.
           </p>
           <div id="local-file-notice" class="local-file-notice" style="display:none;" role="alert"></div>
-          <div id="drop-zone" class="drop-zone">
-            <div class="drop-zone-icon">${icons.upload}</div>
+          <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Open a supported document file or drag and drop one here">
+            <div class="drop-zone-icon" aria-hidden="true">${icons.upload}</div>
             <div class="drop-zone-text">
               <span class="drop-zone-primary">Drag &amp; drop a file here</span>
               <span class="drop-zone-secondary">.docx · .xlsx · .pptx · .rtf · .odt · .ods · .odp · .csv · .md · .txt</span>
@@ -228,7 +251,7 @@ appEl.innerHTML = `
           </div>
           <div class="landing-actions">
             <span class="or-divider">Or</span>
-            <button id="btn-load-sample" class="btn">
+            <button id="btn-load-sample" type="button" class="btn">
               ${icons.book}
               <span>Try a Sample Document</span>
             </button>
@@ -242,8 +265,8 @@ appEl.innerHTML = `
           </section>
         </div>
 
-        <div id="loading-view" class="spinner-container" style="display:none;">
-          <div class="spinner"></div>
+        <div id="loading-view" class="spinner-container" style="display:none;" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
           <span id="loading-text" class="spinner-text">Parsing document…</span>
         </div>
 
@@ -251,8 +274,32 @@ appEl.innerHTML = `
           <div id="document-content" class="document-content"></div>
         </article>
 
+        <div id="reading-ruler" class="reading-ruler" aria-hidden="true">
+          <div class="reading-ruler-band"></div>
+        </div>
+
         <div id="resume-toast" class="resume-toast" role="status" aria-live="polite"></div>
       </main>
+    </div>
+
+    <div id="shortcuts-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title" hidden>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="shortcuts-modal-title" class="modal-title">Keyboard Shortcuts</h2>
+          <button id="btn-shortcuts-close" type="button" class="search-btn" aria-label="Close keyboard shortcuts dialog">${icons.close}</button>
+        </div>
+        <div class="shortcuts-list">
+          <div class="shortcut-row"><span>Search in document</span><kbd>Ctrl / Cmd + F</kbd></div>
+          <div class="shortcut-row"><span>Next / Previous match</span><kbd>Enter / Shift + Enter</kbd></div>
+          <div class="shortcut-row"><span>Toggle sidebar</span><kbd>Ctrl / Cmd + B</kbd></div>
+          <div class="shortcut-row"><span>Increase / Decrease text size</span><kbd>Ctrl / Cmd + + / -</kbd></div>
+          <div class="shortcut-row"><span>Read aloud Play / Pause</span><kbd>Alt + P</kbd></div>
+          <div class="shortcut-row"><span>Previous / Next audio block</span><kbd>Alt + ← / →</kbd></div>
+          <div class="shortcut-row"><span>Toggle Reading Ruler</span><kbd>Alt + R</kbd></div>
+          <div class="shortcut-row"><span>Show this shortcuts guide</span><kbd>?</kbd></div>
+          <div class="shortcut-row"><span>Close active panel or dialog</span><kbd>Esc</kbd></div>
+        </div>
+      </div>
     </div>
   </div>
 `;

@@ -740,6 +740,7 @@ export function setTTSVoice(voiceUri: string, dom: Dom, state: AppState) {
 export function openTTSWidget(dom: Dom, state: AppState) {
   if (dom.btnTtsToggle.disabled) return;
   dom.ttsWidget.classList.add("active");
+  dom.btnTtsToggle.setAttribute("aria-expanded", "true");
   if (ttsBlocks.length === 0) {
     ttsBlocks = extractContentBlocks(dom.documentContent);
   }
@@ -749,6 +750,7 @@ export function openTTSWidget(dom: Dom, state: AppState) {
 export function closeTTSWidget(dom: Dom, state: AppState) {
   stopTTS(dom, state);
   dom.ttsWidget.classList.remove("active");
+  dom.btnTtsToggle.setAttribute("aria-expanded", "false");
 }
 
 export function toggleTTSWidget(dom: Dom, state: AppState) {
