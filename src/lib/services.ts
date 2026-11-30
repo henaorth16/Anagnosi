@@ -1029,12 +1029,14 @@ export function bindEvents(dom: Dom, state: AppState) {
     );
   }
 
-  dom.canvas.addEventListener("mousemove", (e) => {
+  const updateRulerFromPointer = (e: PointerEvent) => {
     if (!state.readingRuler || !dom.readingRuler) return;
     const rect = dom.canvas.getBoundingClientRect();
     const y = Math.max(rect.top + 24, Math.min(rect.bottom - 24, e.clientY));
     dom.readingRuler.style.setProperty("--ruler-y", `${y}px`);
-  });
+  };
+  dom.canvas.addEventListener("pointermove", updateRulerFromPointer);
+  dom.canvas.addEventListener("pointerdown", updateRulerFromPointer);
 
   if (dom.skipToContent) {
     dom.skipToContent.addEventListener("click", (e) => {
