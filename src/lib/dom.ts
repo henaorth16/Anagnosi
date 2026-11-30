@@ -20,6 +20,14 @@ export function buildDom() {
     localFileNotice: document.getElementById(
       "local-file-notice",
     ) as HTMLElement,
+    recentDocsSection: document.getElementById(
+      "recent-docs-section",
+    ) as HTMLElement,
+    recentDocsList: document.getElementById("recent-docs-list") as HTMLElement,
+    btnClearRecent: document.getElementById(
+      "btn-clear-recent",
+    ) as HTMLButtonElement,
+    resumeToast: document.getElementById("resume-toast") as HTMLElement,
     tocContainer: document.getElementById("toc-container") as HTMLElement,
     searchWidget: document.getElementById("search-widget") as HTMLElement,
     searchInput: document.getElementById("search-input") as HTMLInputElement,

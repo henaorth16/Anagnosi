@@ -17,6 +17,7 @@
 
 import type { Dom } from "./dom";
 import type { AppState } from "./state";
+import { saveReadingPosition } from "./storage";
 
 export type TTSState = "idle" | "playing" | "paused";
 
@@ -303,7 +304,7 @@ function updateTTSUI(dom: Dom, state: AppState) {
   if (dom.btnSidebarTtsPlay) {
     const label = isPlaying
       ? "Pause Reading"
-      : isPaused
+      : isPaused || currentBlockIndex > 0
         ? "Resume Reading"
         : "Start Reading";
     dom.labelSidebarTtsBtn.textContent = label;
@@ -483,6 +484,12 @@ export function speakBlock(
     currentBlockIndex = -1;
     currentChunks = [];
     currentChunkIndex = 0;
+    if (state.currentDocId) {
+      saveReadingPosition(state.currentDocId, {
+        ttsBlockIndex: -1,
+        ttsTotalBlocks: ttsBlocks.length,
+      });
+    }
     stopTTS(dom, state);
     return;
   }
@@ -495,6 +502,12 @@ export function speakBlock(
   const gen = playbackGeneration;
 
   currentBlockIndex = index;
+  if (state.currentDocId) {
+    saveReadingPosition(state.currentDocId, {
+      ttsBlockIndex: index,
+      ttsTotalBlocks: ttsBlocks.length,
+    });
+  }
   const block = ttsBlocks[index];
   currentChunks = splitTextIntoChunks(block.text);
   currentChunkIndex = 0;
@@ -749,6 +762,21 @@ export function toggleTTSWidget(dom: Dom, state: AppState) {
 
 // ─── Invalidate on Document Reset ─────────────────────────────────────────────
 
+export function restoreTTSPosition(
+  blockIndex: number,
+  dom: Dom,
+  state: AppState,
+) {
+  if (!isTTSSupported() || blockIndex < 0) return;
+  ttsBlocks = extractContentBlocks(dom.documentContent);
+  if (blockIndex < ttsBlocks.length) {
+    currentBlockIndex = blockIndex;
+    currentChunks = [];
+    currentChunkIndex = 0;
+    updateTTSUI(dom, state);
+  }
+}
+
 export function resetTTS(dom: Dom, state: AppState) {
   lastErrorStatus = null;
   ttsBlocks = [];
@@ -798,7 +826,18 @@ export function initTTS(dom: Dom, state: AppState) {
   dom.ttsPlayPause.addEventListener("click", () => togglePlayPause(dom, state));
   dom.ttsNext.addEventListener("click", () => nextBlock(dom, state));
   dom.ttsPrev.addEventListener("click", () => prevBlock(dom, state));
-  dom.ttsStop.addEventListener("click", () => stopTTS(dom, state));
+  dom.ttsStop.addEventListener("click", () => {
+    currentBlockIndex = -1;
+    currentChunks = [];
+    currentChunkIndex = 0;
+    if (state.currentDocId) {
+      saveReadingPosition(state.currentDocId, {
+        ttsBlockIndex: -1,
+        ttsTotalBlocks: ttsBlocks.length,
+      });
+    }
+    stopTTS(dom, state);
+  });
   dom.ttsClose.addEventListener("click", () => closeTTSWidget(dom, state));
 
   // Select voice & rate in widget

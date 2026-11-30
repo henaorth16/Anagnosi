@@ -19,7 +19,20 @@ import {
   setSearchMatches,
   setCurrentSearchIndex,
 } from "./state";
-import { resetTTS } from "./tts";
+import { resetTTS, restoreTTSPosition } from "./tts";
+import {
+  clearRecentDocuments,
+  computeDocId,
+  deleteRecentDocument,
+  formatRelativeTime,
+  getActiveSessionDocId,
+  getReadingPosition,
+  getRecentDocument,
+  listRecentDocuments,
+  saveReadingPosition,
+  saveRecentDocument,
+  setActiveSessionDocId,
+} from "./storage";
 import type { Dom } from "./dom";
 
 // ─── Theme / Style helpers ────────────────────────────────────────────────────
@@ -176,12 +189,73 @@ export function generateOutline(dom: Dom) {
   dom.tocContainer.appendChild(tocList);
 }
 
-export function handleScroll(dom: Dom) {
+let scrollSaveTimer: number | null = null;
+let suppressScrollSave = false;
+let resumeToastTimer: number | null = null;
+
+function computeCurrentScroll(dom: Dom): {
+  scrollTop: number;
+  scrollRatio: number;
+} {
+  const el = dom.canvas;
+  const maxScroll = el.scrollHeight - el.clientHeight;
+  const scrollTop = el.scrollTop;
+  const scrollRatio =
+    maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+  return { scrollTop, scrollRatio };
+}
+
+export function flushScrollPosition(dom: Dom, state: AppState) {
+  if (scrollSaveTimer !== null) {
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = null;
+  }
+  if (
+    !state.currentDocId ||
+    dom.documentPaper.style.display === "none" ||
+    suppressScrollSave
+  ) {
+    return;
+  }
+  const { scrollTop, scrollRatio } = computeCurrentScroll(dom);
+  saveReadingPosition(state.currentDocId, { scrollTop, scrollRatio });
+}
+
+function scheduleScrollPositionSave(dom: Dom, state: AppState) {
+  if (!state.currentDocId || suppressScrollSave) return;
+  if (scrollSaveTimer !== null) {
+    clearTimeout(scrollSaveTimer);
+  }
+  scrollSaveTimer = window.setTimeout(() => {
+    scrollSaveTimer = null;
+    flushScrollPosition(dom, state);
+  }, 250);
+}
+
+function showResumeToast(dom: Dom, message: string) {
+  if (!dom.resumeToast) return;
+  if (resumeToastTimer !== null) {
+    clearTimeout(resumeToastTimer);
+    resumeToastTimer = null;
+  }
+  dom.resumeToast.textContent = message;
+  dom.resumeToast.classList.add("visible");
+  resumeToastTimer = window.setTimeout(() => {
+    dom.resumeToast.classList.remove("visible");
+    resumeToastTimer = null;
+  }, 3000);
+}
+
+export function handleScroll(dom: Dom, state: AppState) {
   const el = dom.canvas;
   const scrollHeight = el.scrollHeight - el.clientHeight;
   if (scrollHeight > 0) {
     dom.scrollProgress.style.width = `${(el.scrollTop / scrollHeight) * 100}%`;
+  } else {
+    dom.scrollProgress.style.width = "0%";
   }
+  scheduleScrollPositionSave(dom, state);
+
   const headings = dom.documentContent.querySelectorAll("h1, h2, h3");
   if (headings.length === 0) return;
   let activeId = "";
@@ -260,7 +334,9 @@ export async function loadDocument(
   name: string,
   size: number,
   format: SupportedFormat,
+  knownDocId?: string,
 ) {
+  flushScrollPosition(dom, state);
   hideLocalFileNotice(dom);
   resetTTS(dom, state);
 
@@ -268,10 +344,12 @@ export async function loadDocument(
   dom.documentPaper.style.display = "none";
   dom.loadingView.style.display = "flex";
   dom.loadingText.textContent = LOADING_LABELS[format];
+  dom.scrollProgress.style.width = "0%";
 
   state.fileName = name;
   state.fileSize = formatBytes(size);
   state.currentFormat = format;
+  state.currentDocId = null;
   dom.statFileName.textContent = name;
   dom.statFileSize.textContent = state.fileSize;
   dom.documentTitleHeader.textContent = name;
@@ -284,6 +362,9 @@ export async function loadDocument(
   dom.documentPaper.classList.add(formatClass(format));
 
   try {
+    const docId = knownDocId ?? (await computeDocId(arrayBuffer));
+    const savedPos = getReadingPosition(docId);
+
     const { html, warnings } = await parseFile(arrayBuffer, format);
 
     if (warnings.length > 0) {
@@ -294,6 +375,9 @@ export async function loadDocument(
     calculateStats(dom, state);
     generateOutline(dom);
 
+    state.currentDocId = docId;
+    setActiveSessionDocId(docId);
+
     dom.loadingView.style.display = "none";
     dom.documentPaper.style.display = "block";
     dom.btnSearchToggle.disabled = false;
@@ -302,7 +386,57 @@ export async function loadDocument(
     if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = false;
 
     closeSearch(dom);
-    dom.canvas.scrollTop = 0;
+
+    // Restore reading & TTS position if previously recorded
+    const hasScrollRestore =
+      savedPos && (savedPos.scrollRatio > 0.02 || savedPos.scrollTop > 20);
+    const hasTtsRestore = savedPos && savedPos.ttsBlockIndex > 0;
+
+    if (hasTtsRestore) {
+      restoreTTSPosition(savedPos.ttsBlockIndex, dom, state);
+    }
+
+    if (hasScrollRestore) {
+      suppressScrollSave = true;
+      requestAnimationFrame(() => {
+        const maxScroll = dom.canvas.scrollHeight - dom.canvas.clientHeight;
+        if (maxScroll > 0) {
+          const targetTop =
+            savedPos.scrollRatio > 0
+              ? Math.round(savedPos.scrollRatio * maxScroll)
+              : Math.min(savedPos.scrollTop, maxScroll);
+          dom.canvas.scrollTop = targetTop;
+          const pct = Math.round((targetTop / maxScroll) * 100);
+          dom.scrollProgress.style.width = `${pct}%`;
+
+          const parts = [`Resumed at ${pct}%`];
+          if (hasTtsRestore) {
+            parts.push(`Audio block ${savedPos.ttsBlockIndex + 1}`);
+          }
+          showResumeToast(dom, parts.join(" · "));
+        }
+        suppressScrollSave = false;
+      });
+    } else {
+      dom.canvas.scrollTop = 0;
+      if (hasTtsRestore) {
+        showResumeToast(
+          dom,
+          `Audio ready at block ${savedPos.ttsBlockIndex + 1}`,
+        );
+      }
+    }
+
+    // Persist file + metadata in IndexedDB in the background
+    void saveRecentDocument({
+      id: docId,
+      name,
+      size,
+      format,
+      buffer: arrayBuffer,
+      wordCount: state.wordCount,
+      readingTime: state.readingTime,
+    });
   } catch (err) {
     console.error(`[Anagnosi] Failed to parse ${format}:`, err);
     alert(
@@ -315,14 +449,19 @@ export async function loadDocument(
     if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = true;
     if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = true;
     dom.documentTitleHeader.textContent = "No document open";
+    state.currentDocId = null;
+    setActiveSessionDocId(null);
+    void renderRecentDocuments(dom, state);
   }
 }
 
 export function showLanding(dom: Dom, state: AppState) {
+  flushScrollPosition(dom, state);
   resetTTS(dom, state);
   dom.loadingView.style.display = "none";
   dom.documentPaper.style.display = "none";
   dom.landingView.style.display = "flex";
+  dom.scrollProgress.style.width = "0%";
   dom.btnSearchToggle.disabled = true;
   dom.btnExportHtml.disabled = true;
   if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = true;
@@ -340,8 +479,160 @@ export function showLanding(dom: Dom, state: AppState) {
   state.wordCount = 0;
   state.readingTime = 0;
   state.currentFormat = null;
+  state.currentDocId = null;
+  setActiveSessionDocId(null);
   hideLocalFileNotice(dom);
   closeSearch(dom);
+  void renderRecentDocuments(dom, state);
+}
+
+// ─── Recent Documents UI ──────────────────────────────────────────────────────
+
+export async function openRecentDocument(
+  docId: string,
+  dom: Dom,
+  state: AppState,
+) {
+  const record = await getRecentDocument(docId);
+  if (!record) {
+    void renderRecentDocuments(dom, state);
+    return;
+  }
+  await loadDocument(
+    dom,
+    state,
+    record.buffer,
+    record.name,
+    record.size,
+    record.format,
+    record.id,
+  );
+}
+
+export async function renderRecentDocuments(dom: Dom, state: AppState) {
+  if (!dom.recentDocsSection || !dom.recentDocsList) return;
+
+  const docs = await listRecentDocuments();
+  dom.recentDocsList.innerHTML = "";
+
+  if (docs.length === 0) {
+    dom.recentDocsSection.style.display = "none";
+    return;
+  }
+
+  dom.recentDocsSection.style.display = "block";
+
+  for (const doc of docs) {
+    const card = document.createElement("div");
+    card.className = "recent-doc-card";
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `Open ${doc.name}`);
+
+    const badge = document.createElement("span");
+    badge.className = `recent-doc-badge recent-doc-badge--${doc.format}`;
+    badge.textContent = doc.format.toUpperCase();
+
+    const info = document.createElement("div");
+    info.className = "recent-doc-info";
+
+    const title = document.createElement("div");
+    title.className = "recent-doc-name";
+    title.textContent = doc.name;
+    title.title = doc.name;
+
+    const meta = document.createElement("div");
+    meta.className = "recent-doc-meta";
+    const metaParts = [formatBytes(doc.size)];
+    if (doc.wordCount > 0) {
+      metaParts.push(`${doc.wordCount.toLocaleString()} words`);
+    }
+    const relTime = formatRelativeTime(doc.lastOpened);
+    if (relTime) metaParts.push(relTime);
+    meta.textContent = metaParts.join(" · ");
+
+    info.appendChild(title);
+    info.appendChild(meta);
+
+    const pct = Math.round(Math.min(1, Math.max(0, doc.scrollRatio)) * 100);
+    const hasTts = doc.ttsBlockIndex > 0 && doc.ttsTotalBlocks > 0;
+    if (pct >= 2 || hasTts) {
+      const progressRow = document.createElement("div");
+      progressRow.className = "recent-doc-progress-row";
+
+      if (pct >= 2) {
+        const bar = document.createElement("div");
+        bar.className = "recent-doc-progress-bar";
+        const fill = document.createElement("div");
+        fill.className = "recent-doc-progress-fill";
+        fill.style.width = `${pct}%`;
+        bar.appendChild(fill);
+        progressRow.appendChild(bar);
+      }
+
+      const progressText = document.createElement("span");
+      progressText.className = "recent-doc-progress-text";
+      const textParts: string[] = [];
+      if (pct >= 98) textParts.push("Finished");
+      else if (pct >= 2) textParts.push(`${pct}% read`);
+      if (hasTts) {
+        textParts.push(`Audio ${doc.ttsBlockIndex + 1}/${doc.ttsTotalBlocks}`);
+      }
+      progressText.textContent = textParts.join(" · ");
+      progressRow.appendChild(progressText);
+
+      info.appendChild(progressRow);
+    }
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "recent-doc-delete";
+    delBtn.title = "Remove from recent";
+    delBtn.setAttribute("aria-label", `Remove ${doc.name} from recent`);
+    delBtn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+    delBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      await deleteRecentDocument(doc.id);
+      await renderRecentDocuments(dom, state);
+    });
+
+    card.appendChild(badge);
+    card.appendChild(info);
+    card.appendChild(delBtn);
+
+    card.addEventListener("click", () => {
+      void openRecentDocument(doc.id, dom, state);
+    });
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        void openRecentDocument(doc.id, dom, state);
+      }
+    });
+
+    dom.recentDocsList.appendChild(card);
+  }
+}
+
+export async function initSessionOrLanding(dom: Dom, state: AppState) {
+  const activeDocId = getActiveSessionDocId();
+  if (activeDocId) {
+    const record = await getRecentDocument(activeDocId);
+    if (record) {
+      await loadDocument(
+        dom,
+        state,
+        record.buffer,
+        record.name,
+        record.size,
+        record.format,
+        record.id,
+      );
+      return;
+    }
+    setActiveSessionDocId(null);
+  }
+  showLanding(dom, state);
 }
 
 export async function loadSampleDoc(dom: Dom, state: AppState) {
@@ -600,7 +891,23 @@ export function bindEvents(dom: Dom, state: AppState) {
     }
   });
 
-  dom.canvas.addEventListener("scroll", () => handleScroll(dom));
+  dom.canvas.addEventListener("scroll", () => handleScroll(dom, state));
+
+  window.addEventListener("beforeunload", () =>
+    flushScrollPosition(dom, state),
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      flushScrollPosition(dom, state);
+    }
+  });
+
+  if (dom.btnClearRecent) {
+    dom.btnClearRecent.addEventListener("click", async () => {
+      await clearRecentDocuments();
+      await renderRecentDocuments(dom, state);
+    });
+  }
 
   dom.btnExportHtml.addEventListener("click", () => {
     if (dom.btnExportHtml.disabled) return;
@@ -634,6 +941,7 @@ export async function loadFromQueryParam(dom: Dom, state: AppState) {
         : undefined,
       reason: "firefox",
     });
+    void renderRecentDocuments(dom, state);
     return;
   }
 
@@ -650,10 +958,12 @@ export async function loadFromQueryParam(dom: Dom, state: AppState) {
   if (isFileUrl(decodedUrl)) {
     if (!isExtensionContext()) {
       showLocalFileFallback(dom, { fileName, reason: "web" });
+      void renderRecentDocuments(dom, state);
       return;
     }
     if (isFirefox()) {
       showLocalFileFallback(dom, { fileName, reason: "firefox" });
+      void renderRecentDocuments(dom, state);
       return;
     }
   }
@@ -681,6 +991,7 @@ export async function loadFromQueryParam(dom: Dom, state: AppState) {
             : "chrome-denied"
           : "web",
       });
+      void renderRecentDocuments(dom, state);
     } else {
       alert("Could not load the document from the URL: " + decodedUrl);
       dom.loadingView.style.display = "none";
@@ -688,6 +999,7 @@ export async function loadFromQueryParam(dom: Dom, state: AppState) {
       dom.btnSearchToggle.disabled = true;
       dom.btnExportHtml.disabled = true;
       dom.documentTitleHeader.textContent = "No document open";
+      void renderRecentDocuments(dom, state);
     }
   }
 }

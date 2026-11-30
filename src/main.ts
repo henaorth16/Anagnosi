@@ -6,7 +6,7 @@ import { buildDom } from "./lib/dom";
 import {
   initSettingsUI,
   bindEvents,
-  showLanding,
+  initSessionOrLanding,
   loadFromQueryParam,
 } from "./lib/services";
 import { initTTS } from "./lib/tts";
@@ -233,6 +233,13 @@ appEl.innerHTML = `
               <span>Try a Sample Document</span>
             </button>
           </div>
+          <section id="recent-docs-section" class="recent-docs-section" style="display:none;" aria-label="Recent documents">
+            <div class="recent-docs-header">
+              <span class="recent-docs-title">Recent Documents</span>
+              <button id="btn-clear-recent" type="button" class="recent-docs-clear">Clear all</button>
+            </div>
+            <div id="recent-docs-list" class="recent-docs-list"></div>
+          </section>
         </div>
 
         <div id="loading-view" class="spinner-container" style="display:none;">
@@ -243,6 +250,8 @@ appEl.innerHTML = `
         <article id="document-paper" class="document-paper" style="display:none;">
           <div id="document-content" class="document-content"></div>
         </article>
+
+        <div id="resume-toast" class="resume-toast" role="status" aria-live="polite"></div>
       </main>
     </div>
   </div>
@@ -260,7 +269,7 @@ function init() {
   if (params.has("file") || params.get("local") === "1") {
     loadFromQueryParam(dom, state);
   } else {
-    showLanding(dom, state);
+    void initSessionOrLanding(dom, state);
   }
 }
 
