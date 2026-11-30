@@ -131,6 +131,13 @@ appEl.innerHTML = `
             <div id="toc-container" class="toc-container">
               <div class="toc-empty">No outline available. Load a document to generate the outline.</div>
             </div>
+            <div class="sidebar-section-header-row" style="margin-top:1rem;">
+              <div class="sidebar-section-title">Bookmarks &amp; Highlights</div>
+              <button id="btn-add-bookmark" type="button" class="recent-docs-clear" title="Bookmark current position (Alt+D)" disabled>+ Bookmark</button>
+            </div>
+            <div id="annotations-container" class="annotations-container">
+              <div class="toc-empty">Open a document to add bookmarks or highlights.</div>
+            </div>
             <div class="sidebar-section-title" style="margin-top:1rem;">Document Stats</div>
             <div class="file-info-card">
               <div id="stat-filename"  class="file-info-name"  style="font-size:.85rem;margin-bottom:.25rem;">-</div>
@@ -296,9 +303,27 @@ appEl.innerHTML = `
           <div class="shortcut-row"><span>Read aloud Play / Pause</span><kbd>Alt + P</kbd></div>
           <div class="shortcut-row"><span>Previous / Next audio block</span><kbd>Alt + ← / →</kbd></div>
           <div class="shortcut-row"><span>Toggle Reading Ruler</span><kbd>Alt + R</kbd></div>
+          <div class="shortcut-row"><span>Bookmark current section</span><kbd>Alt + D</kbd></div>
           <div class="shortcut-row"><span>Show this shortcuts guide</span><kbd>?</kbd></div>
           <div class="shortcut-row"><span>Close active panel or dialog</span><kbd>Esc</kbd></div>
         </div>
+      </div>
+    </div>
+
+    <div id="selection-popover" class="selection-popover" role="toolbar" aria-label="Text selection actions" hidden>
+      <div class="selection-popover-row">
+        <button type="button" class="hl-swatch hl-swatch--yellow" data-hl-color="yellow" title="Highlight yellow" aria-label="Highlight yellow"></button>
+        <button type="button" class="hl-swatch hl-swatch--green" data-hl-color="green" title="Highlight green" aria-label="Highlight green"></button>
+        <button type="button" class="hl-swatch hl-swatch--blue" data-hl-color="blue" title="Highlight blue" aria-label="Highlight blue"></button>
+        <button type="button" class="hl-swatch hl-swatch--pink" data-hl-color="pink" title="Highlight pink" aria-label="Highlight pink"></button>
+        <span class="selection-popover-divider" aria-hidden="true"></span>
+        <button id="btn-popover-note" type="button" class="popover-action-btn" title="Highlight with note">+ Note</button>
+        <button id="btn-popover-bookmark" type="button" class="popover-action-btn" title="Bookmark selection">Bookmark</button>
+        <button id="btn-popover-listen" type="button" class="popover-action-btn" title="Read aloud from here">Listen</button>
+      </div>
+      <div id="popover-note-row" class="selection-popover-note-row" hidden>
+        <input id="popover-note-input" type="text" class="popover-note-input" placeholder="Add a short note…" aria-label="Highlight note" />
+        <button id="btn-popover-note-save" type="button" class="popover-action-btn popover-action-btn--primary">Save</button>
       </div>
     </div>
   </div>

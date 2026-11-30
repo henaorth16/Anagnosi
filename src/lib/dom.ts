@@ -29,6 +29,31 @@ export function buildDom() {
     ) as HTMLButtonElement,
     resumeToast: document.getElementById("resume-toast") as HTMLElement,
     tocContainer: document.getElementById("toc-container") as HTMLElement,
+    annotationsContainer: document.getElementById(
+      "annotations-container",
+    ) as HTMLElement,
+    btnAddBookmark: document.getElementById(
+      "btn-add-bookmark",
+    ) as HTMLButtonElement,
+    selectionPopover: document.getElementById(
+      "selection-popover",
+    ) as HTMLElement,
+    popoverNoteRow: document.getElementById("popover-note-row") as HTMLElement,
+    popoverNoteInput: document.getElementById(
+      "popover-note-input",
+    ) as HTMLInputElement,
+    btnPopoverNote: document.getElementById(
+      "btn-popover-note",
+    ) as HTMLButtonElement,
+    btnPopoverNoteSave: document.getElementById(
+      "btn-popover-note-save",
+    ) as HTMLButtonElement,
+    btnPopoverBookmark: document.getElementById(
+      "btn-popover-bookmark",
+    ) as HTMLButtonElement,
+    btnPopoverListen: document.getElementById(
+      "btn-popover-listen",
+    ) as HTMLButtonElement,
     searchWidget: document.getElementById("search-widget") as HTMLElement,
     searchInput: document.getElementById("search-input") as HTMLInputElement,
     searchCount: document.getElementById("search-count") as HTMLElement,

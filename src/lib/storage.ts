@@ -13,11 +13,37 @@ const DB_VERSION = 1;
 const STORE_NAME = "documents";
 
 const POSITIONS_KEY = "anagnosi-reading-positions";
+const ANNOTATIONS_KEY = "anagnosi-annotations";
 const SESSION_ACTIVE_DOC_KEY = "anagnosi-active-doc-id";
 
 const MAX_RECENT_DOCS = 8;
 const MAX_STORED_POSITIONS = 30;
+const MAX_STORED_ANNOTATIONS = 40;
 const MAX_CACHED_FILE_BYTES = 25 * 1024 * 1024; // 25 MB per cached file
+
+export type HighlightColor = "yellow" | "green" | "blue" | "pink";
+
+export interface BookmarkItem {
+  id: string;
+  label: string;
+  scrollRatio: number;
+  createdAt: number;
+}
+
+export interface HighlightItem {
+  id: string;
+  text: string;
+  color: HighlightColor;
+  note?: string;
+  occurrence: number;
+  createdAt: number;
+}
+
+export interface DocAnnotations {
+  bookmarks: BookmarkItem[];
+  highlights: HighlightItem[];
+  updatedAt: number;
+}
 
 export interface ReadingPosition {
   scrollRatio: number;
@@ -175,6 +201,89 @@ export function saveReadingPosition(
 
   // Keep cached IndexedDB metadata in sync (best-effort, non-blocking)
   void updateIndexedDbPosition(docId, next);
+}
+
+// ─── Bookmarks & Highlights (localStorage) ──────────────────────────────────
+
+function readAnnotationsMap(): Record<string, DocAnnotations> {
+  try {
+    const raw = localStorage.getItem(ANNOTATIONS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAnnotationsMap(map: Record<string, DocAnnotations>) {
+  try {
+    const entries = Object.entries(map);
+    if (entries.length > MAX_STORED_ANNOTATIONS) {
+      entries.sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+      const trimmed: Record<string, DocAnnotations> = {};
+      for (const [k, v] of entries.slice(0, MAX_STORED_ANNOTATIONS)) {
+        trimmed[k] = v;
+      }
+      localStorage.setItem(ANNOTATIONS_KEY, JSON.stringify(trimmed));
+      return;
+    }
+    localStorage.setItem(ANNOTATIONS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function getDocAnnotations(docId: string): DocAnnotations {
+  if (!docId) return { bookmarks: [], highlights: [], updatedAt: 0 };
+  const map = readAnnotationsMap();
+  return (
+    map[docId] ?? {
+      bookmarks: [],
+      highlights: [],
+      updatedAt: 0,
+    }
+  );
+}
+
+export function addBookmark(docId: string, item: BookmarkItem) {
+  if (!docId) return;
+  const map = readAnnotationsMap();
+  const current = getDocAnnotations(docId);
+  current.bookmarks.unshift(item);
+  current.updatedAt = Date.now();
+  map[docId] = current;
+  writeAnnotationsMap(map);
+}
+
+export function removeBookmark(docId: string, id: string) {
+  if (!docId) return;
+  const map = readAnnotationsMap();
+  const current = getDocAnnotations(docId);
+  current.bookmarks = current.bookmarks.filter((b) => b.id !== id);
+  current.updatedAt = Date.now();
+  map[docId] = current;
+  writeAnnotationsMap(map);
+}
+
+export function addHighlight(docId: string, item: HighlightItem) {
+  if (!docId) return;
+  const map = readAnnotationsMap();
+  const current = getDocAnnotations(docId);
+  current.highlights.push(item);
+  current.updatedAt = Date.now();
+  map[docId] = current;
+  writeAnnotationsMap(map);
+}
+
+export function removeHighlight(docId: string, id: string) {
+  if (!docId) return;
+  const map = readAnnotationsMap();
+  const current = getDocAnnotations(docId);
+  current.highlights = current.highlights.filter((h) => h.id !== id);
+  current.updatedAt = Date.now();
+  map[docId] = current;
+  writeAnnotationsMap(map);
 }
 
 // ─── IndexedDB Recent Documents ───────────────────────────────────────────────

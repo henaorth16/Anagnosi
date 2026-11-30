@@ -32,6 +32,13 @@ import {
   togglePlayPause,
 } from "./tts";
 import {
+  addQuickBookmark,
+  hideSelectionPopover,
+  initAnnotations,
+  renderAnnotationsPanel,
+  restoreAllAnnotations,
+} from "./annotations";
+import {
   clearRecentDocuments,
   computeDocId,
   deleteRecentDocument,
@@ -450,6 +457,7 @@ export async function loadDocument(
 
     state.currentDocId = docId;
     setActiveSessionDocId(docId);
+    restoreAllAnnotations(dom, state);
 
     dom.loadingView.style.display = "none";
     dom.documentPaper.style.display = "block";
@@ -458,6 +466,7 @@ export async function loadDocument(
     dom.btnExportHtml.disabled = false;
     if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = false;
     if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = false;
+    if (dom.btnAddBookmark) dom.btnAddBookmark.disabled = false;
 
     closeSearch(dom);
 
@@ -531,6 +540,7 @@ export async function loadDocument(
 
 export function showLanding(dom: Dom, state: AppState) {
   flushScrollPosition(dom, state);
+  hideSelectionPopover(dom);
   resetTTS(dom, state);
   dom.loadingView.style.display = "none";
   dom.documentPaper.style.display = "none";
@@ -541,6 +551,7 @@ export function showLanding(dom: Dom, state: AppState) {
   dom.btnExportHtml.disabled = true;
   if (dom.btnTtsToggle) dom.btnTtsToggle.disabled = true;
   if (dom.btnSidebarTtsPlay) dom.btnSidebarTtsPlay.disabled = true;
+  if (dom.btnAddBookmark) dom.btnAddBookmark.disabled = true;
   dom.documentTitleHeader.textContent = "No document open";
   dom.documentContent.innerHTML = "";
   dom.tocContainer.innerHTML =
@@ -556,6 +567,7 @@ export function showLanding(dom: Dom, state: AppState) {
   state.currentFormat = null;
   state.currentDocId = null;
   setActiveSessionDocId(null);
+  renderAnnotationsPanel(dom, state);
   hideLocalFileNotice(dom);
   closeSearch(dom);
   void renderRecentDocuments(dom, state);
@@ -1119,6 +1131,12 @@ export function bindEvents(dom: Dom, state: AppState) {
         toggleReadingRuler(dom, state);
         return;
       }
+      if (k === "d" && state.currentDocId) {
+        e.preventDefault();
+        const bm = addQuickBookmark(dom, state);
+        if (bm) showResumeToast(dom, "Bookmark saved");
+        return;
+      }
     }
 
     if (e.key === "?" && !inEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1129,7 +1147,9 @@ export function bindEvents(dom: Dom, state: AppState) {
     }
 
     if (e.key === "Escape") {
-      if (isShortcutsModalOpen(dom)) {
+      if (dom.selectionPopover && !dom.selectionPopover.hidden) {
+        hideSelectionPopover(dom);
+      } else if (isShortcutsModalOpen(dom)) {
         closeShortcutsModal(dom);
       } else if (dom.searchWidget.classList.contains("active")) {
         closeSearch(dom);
@@ -1138,6 +1158,8 @@ export function bindEvents(dom: Dom, state: AppState) {
       }
     }
   });
+
+  initAnnotations(dom, state, (msg) => showResumeToast(dom, msg));
 
   dom.canvas.addEventListener("scroll", () => handleScroll(dom, state));
 
