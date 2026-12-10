@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Anagnosi – Document Reader",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Open and read Word (.docx), Excel (.xlsx), PowerPoint (.pptx), and RTF files directly in your browser with themes, typography controls, and full-text search.",
   "permissions": [
     "tabs",
