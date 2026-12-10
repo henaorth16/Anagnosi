@@ -24,29 +24,29 @@
   --radius-full: 9999px;
 }
 
-/* Light Theme: Premium Medical/Cockpit Dashboard style */
+/* Light Theme: Clean Blue matching the logo */
 body.theme-light {
   --bg-app: #f1f5f9;
   --bg-panel: rgba(255, 255, 255, 0.75);
   --bg-canvas: #ffffff;
-  --border-color: rgba(79, 70, 229, 0.12);
-  --border-active: rgba(79, 70, 229, 0.35);
+  --border-color: rgba(9, 114, 171, 0.14);
+  --border-active: rgba(9, 114, 171, 0.35);
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #64748b;
-  --accent-color: #4f46e5;
-  --accent-light: rgba(79, 70, 229, 0.06);
-  --accent-hover: #3730a3;
+  --accent-color: #0972ab;
+  --accent-light: rgba(9, 114, 171, 0.08);
+  --accent-hover: #075a87;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.04);
   --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.06);
   --glass-bg: rgba(255, 255, 255, 0.9);
-  --glass-border: rgba(79, 70, 229, 0.12);
+  --glass-border: rgba(9, 114, 171, 0.14);
   --scrollbar-thumb: #cbd5e1;
   --scrollbar-track: transparent;
   --highlight-bg: rgba(254, 240, 138, 0.8);
   --highlight-active-bg: #fde047;
-  --glow-color: rgba(79, 70, 229, 0.04);
+  --glow-color: rgba(9, 114, 171, 0.04);
 }
 
 /* Sepia Theme: Warm Cyber steampunk/retro-tech */
@@ -222,7 +222,7 @@ body {
 .scroll-progress-bar {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--accent-color), var(--accent-hover));
+  background: var(--accent-color);
   border-bottom-right-radius: var(--radius-full);
   transition: width 0.1s ease;
 }
@@ -398,14 +398,14 @@ body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+  background: var(--accent-color);
   color: #ffffff;
   border-color: transparent;
   box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, var(--accent-hover), var(--accent-color));
+  background: var(--accent-hover);
   box-shadow: var(--shadow-md);
 }
 
@@ -596,7 +596,7 @@ body.theme-high-contrast .file-info-card {
   flex-shrink: 0;
 }
 .theme-option.theme-opt-light::before {
-  background: #4f46e5;
+  background: #0972ab;
 }
 .theme-option.theme-opt-sepia::before {
   background: #965f37;
@@ -621,7 +621,7 @@ body.theme-high-contrast .file-info-card {
 .theme-option.theme-opt-light {
   background-color: #ffffff;
   color: #0f172a;
-  border-color: rgba(79, 70, 229, 0.15);
+  border-color: rgba(9, 114, 171, 0.18);
 }
 .theme-option.theme-opt-sepia {
   background-color: #faf6eb;
@@ -832,9 +832,7 @@ body.theme-oled .btn-group-option:hover {
   font-weight: 700;
   letter-spacing: -0.04em;
   margin-bottom: 0.75rem;
-  background: linear-gradient(135deg, var(--text-primary), var(--accent-color));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--accent-color);
 }
 
 .landing-subtitle {
@@ -913,11 +911,7 @@ body.theme-oled .local-file-notice code {
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(
-    to bottom,
-    var(--accent-light) 0%,
-    transparent 100%
-  );
+  background: var(--accent-light);
   opacity: 0;
   transition: opacity var(--transition-normal);
   pointer-events: none;
