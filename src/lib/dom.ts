@@ -6,7 +6,32 @@
 export function buildDom() {
   return {
     body: document.body,
+    logoBadge: document.getElementById("logo-badge") as HTMLElement,
     canvas: document.getElementById("app-canvas") as HTMLElement,
+    webAwarenessBanner: document.getElementById(
+      "web-awareness-banner",
+    ) as HTMLElement,
+    btnOpenWebApp: document.getElementById(
+      "btn-open-web-app",
+    ) as HTMLAnchorElement,
+    btnDismissWebNotice: document.getElementById(
+      "btn-dismiss-web-notice",
+    ) as HTMLButtonElement,
+    extensionPromoCard: document.getElementById(
+      "extension-promo-card",
+    ) as HTMLElement,
+    extensionPromoLinks: document.getElementById(
+      "extension-promo-links",
+    ) as HTMLElement,
+    linkExtFirefox: document.getElementById(
+      "link-ext-firefox",
+    ) as HTMLAnchorElement,
+    linkExtChrome: document.getElementById(
+      "link-ext-chrome",
+    ) as HTMLAnchorElement,
+    crossPlatformSection: document.getElementById(
+      "cross-platform-section",
+    ) as HTMLElement,
     sidebar: document.getElementById("app-sidebar") as HTMLElement,
     documentPaper: document.getElementById("document-paper") as HTMLElement,
     documentContent: document.getElementById("document-content") as HTMLElement,

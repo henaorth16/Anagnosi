@@ -11,6 +11,12 @@ import {
   isFirefox,
 } from "../shared/browser";
 import {
+  CHROME_RELEASES_URL,
+  FIREFOX_ADDON_URL,
+  STORAGE_KEYS,
+  WEB_APP_URL,
+} from "../shared/constants";
+import {
   SUPPORTED_EXTENSIONS,
   detectFormat,
   type SupportedFormat,
@@ -177,6 +183,106 @@ export function initSettingsUI(dom: Dom, state: AppState) {
   setFontSize(dom, state, state.fontSize);
   setReadingRuler(dom, state, state.readingRuler);
   updateTabUI(state);
+}
+
+// ─── Cross-Platform Awareness (Web <-> Extension) ─────────────────────────────
+
+function readWebNoticeDismissed(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.WEB_NOTICE_DISMISSED) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function persistWebNoticeDismissed() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.WEB_NOTICE_DISMISSED, "true");
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
+/**
+ * Surfaces cross-platform availability without adding extra permissions:
+ * - Extension users see a one-time dismissible banner pointing to the Web app
+ *   (plus a subtle permanent link in Reader Settings).
+ * - Web users see the browser extension card on the landing screen and links in
+ *   Reader Settings, prioritized for their current browser.
+ */
+export function initCrossAwareness(dom: Dom) {
+  const inExtension = isExtensionContext();
+  const firefox = isFirefox();
+
+  if (dom.logoBadge) {
+    dom.logoBadge.textContent = inExtension ? "Extension" : "Web";
+  }
+
+  if (inExtension) {
+    if (dom.extensionPromoCard) {
+      dom.extensionPromoCard.hidden = true;
+    }
+
+    if (dom.webAwarenessBanner && !readWebNoticeDismissed()) {
+      dom.webAwarenessBanner.hidden = false;
+
+      const dismiss = () => {
+        persistWebNoticeDismissed();
+        dom.webAwarenessBanner.hidden = true;
+      };
+
+      dom.btnDismissWebNotice?.addEventListener("click", dismiss);
+      dom.btnOpenWebApp?.addEventListener("click", dismiss);
+      dom.webAwarenessBanner
+        .querySelector(".web-awareness-inline-link")
+        ?.addEventListener("click", dismiss);
+    }
+
+    if (dom.crossPlatformSection) {
+      dom.crossPlatformSection.innerHTML = `
+        <span class="control-grid-label">Also on the Web</span>
+        <p class="cross-platform-note">Use Anágnosi on any device without installing the extension.</p>
+        <a href="${WEB_APP_URL}" target="_blank" rel="noopener noreferrer" class="btn cross-platform-link">
+          Open anagnosi.vercel.app ↗
+        </a>
+      `;
+    }
+    return;
+  }
+
+  if (dom.webAwarenessBanner) {
+    dom.webAwarenessBanner.hidden = true;
+  }
+
+  if (dom.extensionPromoCard && dom.linkExtFirefox && dom.linkExtChrome) {
+    dom.extensionPromoCard.hidden = false;
+    dom.linkExtFirefox.href = FIREFOX_ADDON_URL;
+    dom.linkExtChrome.href = CHROME_RELEASES_URL;
+
+    const primaryLink = firefox ? dom.linkExtFirefox : dom.linkExtChrome;
+    const secondaryLink = firefox ? dom.linkExtChrome : dom.linkExtFirefox;
+
+    primaryLink.classList.add("btn-primary");
+    secondaryLink.classList.remove("btn-primary");
+
+    if (dom.extensionPromoLinks) {
+      dom.extensionPromoLinks.appendChild(primaryLink);
+      dom.extensionPromoLinks.appendChild(secondaryLink);
+    }
+  }
+
+  if (dom.crossPlatformSection) {
+    const firefoxLink = `<a href="${FIREFOX_ADDON_URL}" target="_blank" rel="noopener noreferrer" class="btn cross-platform-link">Firefox Add-on ↗</a>`;
+    const chromeLink = `<a href="${CHROME_RELEASES_URL}" target="_blank" rel="noopener noreferrer" class="btn cross-platform-link">Chrome / Chromium (GitHub) ↗</a>`;
+
+    dom.crossPlatformSection.innerHTML = `
+      <span class="control-grid-label">Browser Extension</span>
+      <p class="cross-platform-note">Auto-open document links and local files directly in your browser.</p>
+      <div class="cross-platform-links">
+        ${firefox ? firefoxLink + chromeLink : chromeLink + firefoxLink}
+      </div>
+    `;
+  }
 }
 
 export function updateTabUI(state: AppState) {
@@ -374,12 +480,16 @@ export function showLocalFileFallback(
     ? `<strong>${escapeHtml(options.fileName)}</strong>`
     : "your local file";
 
+  const extFallbackLink = isFirefox()
+    ? `<a href="${FIREFOX_ADDON_URL}" target="_blank" rel="noopener noreferrer">Firefox Add-on</a>`
+    : `<a href="${CHROME_RELEASES_URL}" target="_blank" rel="noopener noreferrer">Chrome extension (GitHub Releases)</a>`;
+
   const body =
     options.reason === "firefox"
       ? `<p>Firefox cannot open local files from disk automatically. Open ${label} using the drop zone below or the <strong>Open File</strong> button.</p>`
       : options.reason === "chrome-denied"
         ? `<p>Could not read ${label} automatically. In Chrome, open <code>chrome://extensions</code>, open this extension's <strong>Details</strong>, and enable <strong>Allow access to file URLs</strong> — or use the drop zone below.</p>`
-        : `<p>Local files cannot be opened from a URL on the web. Open ${label} using the drop zone below or the <strong>Open File</strong> button.</p>`;
+        : `<p>Local files cannot be opened from a URL on the web. Open ${label} using the drop zone below, the <strong>Open File</strong> button, or install the ${extFallbackLink} to open document links directly.</p>`;
 
   dom.localFileNotice.innerHTML = `${body}<button type="button" class="btn btn-primary local-file-notice-btn" data-action="pick-file">Choose file…</button>`;
   dom.localFileNotice.style.display = "block";

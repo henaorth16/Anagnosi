@@ -1,9 +1,15 @@
 import "./style.css";
+import {
+  CHROME_RELEASES_URL,
+  FIREFOX_ADDON_URL,
+  WEB_APP_URL,
+} from "./shared/constants";
 import { FILE_INPUT_ACCEPT } from "./shared/fileTypes";
 import { inject } from "@vercel/analytics";
 import { state } from "./lib/state";
 import { buildDom } from "./lib/dom";
 import {
+  initCrossAwareness,
   initSettingsUI,
   bindEvents,
   initSessionOrLanding,
@@ -42,6 +48,9 @@ const icons = {
   book: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5v-15z"/></svg>`,
   help: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
   gear: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  globe: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+  extension: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg>`,
+  externalLink: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
 };
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
@@ -61,7 +70,7 @@ appEl.innerHTML = `
           ${icons.logo}
         </button>
         <span class="logo-text">Anágnosi</span>
-        <span class="logo-badge">Web</span>
+        <span id="logo-badge" class="logo-badge">Web</span>
       </div>
       <div id="document-title-header" class="file-info-name"
            style="max-width:40%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:500;">
@@ -234,6 +243,7 @@ appEl.innerHTML = `
                 Export Parsed HTML
               </button>
             </div>
+            <div id="cross-platform-section" class="sidebar-section cross-platform-section"></div>
           </div>
         </div>
         <button id="btn-sidebar-toggle" type="button" class="btn btn-icon btn-sidebar-toggle-chatgpt" title="Toggle Sidebar (Ctrl/Cmd+B)" aria-label="Toggle sidebar" aria-expanded="${state.sidebarOpen}">
@@ -242,6 +252,23 @@ appEl.innerHTML = `
       </aside>
 
       <main id="app-canvas" class="app-canvas" tabindex="-1">
+        <div id="web-awareness-banner" class="web-awareness-banner" role="region" aria-label="Anágnosi Web App" hidden>
+          <div class="web-awareness-content">
+            <span class="web-awareness-icon" aria-hidden="true">${icons.globe}</span>
+            <p class="web-awareness-text">
+              <strong>Also on the Web:</strong> Use Anágnosi on any device without installing anything at
+              <a href="${WEB_APP_URL}" target="_blank" rel="noopener noreferrer" class="web-awareness-inline-link">anagnosi.vercel.app</a>.
+            </p>
+          </div>
+          <div class="web-awareness-actions">
+            <a id="btn-open-web-app" href="${WEB_APP_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-primary web-awareness-btn">
+              <span>Open Web App</span>
+              ${icons.externalLink}
+            </a>
+            <button id="btn-dismiss-web-notice" type="button" class="btn web-awareness-btn">Got it</button>
+          </div>
+        </div>
+
         <div id="landing-view" class="landing-view">
           <h1 class="landing-title">Anágnosi Document Reader</h1>
           <p class="landing-subtitle">
@@ -263,6 +290,27 @@ appEl.innerHTML = `
               <span>Try a Sample Document</span>
             </button>
           </div>
+          <section id="extension-promo-card" class="extension-promo-card" aria-label="Browser extension availability" hidden>
+            <div class="extension-promo-header">
+              <span class="extension-promo-icon" aria-hidden="true">${icons.extension}</span>
+              <div class="extension-promo-copy">
+                <h2 class="extension-promo-title">Available as a Browser Extension</h2>
+                <p class="extension-promo-desc">
+                  Auto-open document links and local files directly inside your browser.
+                </p>
+              </div>
+            </div>
+            <div id="extension-promo-links" class="extension-promo-actions">
+              <a id="link-ext-firefox" href="${FIREFOX_ADDON_URL}" target="_blank" rel="noopener noreferrer" class="btn">
+                <span>Firefox Add-on</span>
+                ${icons.externalLink}
+              </a>
+              <a id="link-ext-chrome" href="${CHROME_RELEASES_URL}" target="_blank" rel="noopener noreferrer" class="btn">
+                <span>Chrome / Chromium (GitHub)</span>
+                ${icons.externalLink}
+              </a>
+            </div>
+          </section>
           <section id="recent-docs-section" class="recent-docs-section" style="display:none;" aria-label="Recent documents">
             <div class="recent-docs-header">
               <span class="recent-docs-title">Recent Documents</span>
@@ -334,6 +382,7 @@ appEl.innerHTML = `
 function init() {
   const dom = buildDom();
   initSettingsUI(dom, state);
+  initCrossAwareness(dom);
   initTTS(dom, state);
   bindEvents(dom, state);
 
