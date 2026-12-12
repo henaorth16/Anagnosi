@@ -17,6 +17,13 @@ import {
   WEB_APP_URL,
 } from "../shared/constants";
 import {
+  LEGAL_PAGES,
+  renderLegalContent,
+  renderLegalLinksHtml,
+  resolveLegalPageFromLocation,
+  type LegalPageId,
+} from "../shared/legalContent";
+import {
   SUPPORTED_EXTENSIONS,
   detectFormat,
   type SupportedFormat,
@@ -245,6 +252,7 @@ export function initCrossAwareness(dom: Dom) {
         <a href="${WEB_APP_URL}" target="_blank" rel="noopener noreferrer" class="btn cross-platform-link">
           Open anagnosi.vercel.app ↗
         </a>
+        ${renderLegalLinksHtml(true, "cross-platform-legal-links")}
       `;
     }
     return;
@@ -281,6 +289,7 @@ export function initCrossAwareness(dom: Dom) {
       <div class="cross-platform-links">
         ${firefox ? firefoxLink + chromeLink : chromeLink + firefoxLink}
       </div>
+      ${renderLegalLinksHtml(false, "cross-platform-legal-links")}
     `;
   }
 }
@@ -1004,6 +1013,8 @@ export function closeSearch(dom: Dom) {
 // ─── Sidebar, Shortcuts Modal & Reading Ruler ─────────────────────────────────
 
 let lastFocusedBeforeModal: HTMLElement | null = null;
+let titleBeforeLegalModal: string | null = null;
+let legalModalOpenedFromRoute = false;
 
 export function toggleSidebar(dom: Dom, state: AppState) {
   state.sidebarOpen = !state.sidebarOpen;
@@ -1020,6 +1031,7 @@ export function isShortcutsModalOpen(dom: Dom): boolean {
 }
 
 export function openShortcutsModal(dom: Dom) {
+  if (isLegalModalOpen(dom)) closeLegalModal(dom);
   if (!dom.shortcutsModal || isShortcutsModalOpen(dom)) return;
   lastFocusedBeforeModal = document.activeElement as HTMLElement | null;
   dom.shortcutsModal.hidden = false;
@@ -1029,6 +1041,77 @@ export function openShortcutsModal(dom: Dom) {
 export function closeShortcutsModal(dom: Dom) {
   if (!dom.shortcutsModal || !isShortcutsModalOpen(dom)) return;
   dom.shortcutsModal.hidden = true;
+  if (lastFocusedBeforeModal && document.contains(lastFocusedBeforeModal)) {
+    lastFocusedBeforeModal.focus();
+  }
+  lastFocusedBeforeModal = null;
+}
+
+export function isLegalModalOpen(dom: Dom): boolean {
+  return Boolean(dom.legalModal && !dom.legalModal.hidden);
+}
+
+function renderLegalModalPage(dom: Dom, page: LegalPageId) {
+  const meta = LEGAL_PAGES[page];
+  if (dom.legalModalTitle) {
+    dom.legalModalTitle.textContent = meta.title;
+  }
+  if (dom.legalModalBody) {
+    dom.legalModalBody.innerHTML = renderLegalContent(
+      page,
+      isExtensionContext(),
+    );
+    dom.legalModalBody.scrollTop = 0;
+  }
+  dom.legalModal
+    ?.querySelectorAll<HTMLButtonElement>("[data-legal-tab]")
+    .forEach((tab) => {
+      const active = tab.getAttribute("data-legal-tab") === page;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", active.toString());
+    });
+  document.title = `${meta.title} – Anágnosi`;
+}
+
+export function openLegalModal(
+  dom: Dom,
+  page: LegalPageId,
+  options: { fromRoute?: boolean } = {},
+) {
+  if (!dom.legalModal) return;
+  if (isShortcutsModalOpen(dom)) closeShortcutsModal(dom);
+
+  const wasOpen = isLegalModalOpen(dom);
+  if (!wasOpen) {
+    lastFocusedBeforeModal = document.activeElement as HTMLElement | null;
+    titleBeforeLegalModal = document.title;
+    legalModalOpenedFromRoute = Boolean(options.fromRoute);
+    dom.legalModal.hidden = false;
+  }
+
+  renderLegalModalPage(dom, page);
+  if (!wasOpen) {
+    dom.btnLegalClose?.focus();
+  }
+}
+
+export function closeLegalModal(dom: Dom) {
+  if (!dom.legalModal || !isLegalModalOpen(dom)) return;
+  dom.legalModal.hidden = true;
+
+  if (titleBeforeLegalModal !== null) {
+    document.title = titleBeforeLegalModal;
+    titleBeforeLegalModal = null;
+  }
+
+  if (legalModalOpenedFromRoute) {
+    legalModalOpenedFromRoute = false;
+    if (resolveLegalPageFromLocation()) {
+      const cleanUrl = isExtensionContext() ? window.location.pathname : "/";
+      window.history.replaceState(null, "", cleanUrl);
+    }
+  }
+
   if (lastFocusedBeforeModal && document.contains(lastFocusedBeforeModal)) {
     lastFocusedBeforeModal.focus();
   }
@@ -1177,6 +1260,47 @@ export function bindEvents(dom: Dom, state: AppState) {
     });
   }
 
+  if (dom.btnLegalClose) {
+    dom.btnLegalClose.addEventListener("click", () => closeLegalModal(dom));
+  }
+  if (dom.legalModal) {
+    dom.legalModal.addEventListener("click", (e) => {
+      if (e.target === dom.legalModal) {
+        closeLegalModal(dom);
+        return;
+      }
+      const tabBtn = (e.target as HTMLElement).closest<HTMLElement>(
+        "[data-legal-tab]",
+      );
+      const tabPage = tabBtn?.getAttribute("data-legal-tab") as
+        | LegalPageId
+        | undefined;
+      if (tabPage) {
+        openLegalModal(dom, tabPage);
+      }
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    const trigger = (e.target as HTMLElement).closest<HTMLElement>(
+      "[data-legal-page]",
+    );
+    const page = trigger?.getAttribute("data-legal-page") as
+      | LegalPageId
+      | undefined;
+    if (!page) return;
+    e.preventDefault();
+    openLegalModal(dom, page);
+  });
+
+  window.addEventListener("hashchange", () => {
+    const page = resolveLegalPageFromLocation();
+    if (page) openLegalModal(dom, page, { fromRoute: true });
+  });
+
   dom.btnSearchToggle.addEventListener("click", () => toggleSearchWidget(dom));
   dom.searchInput.addEventListener("input", () => triggerSearch(dom));
   dom.searchInput.addEventListener("keydown", (e) => {
@@ -1261,6 +1385,8 @@ export function bindEvents(dom: Dom, state: AppState) {
     if (e.key === "Escape") {
       if (dom.selectionPopover && !dom.selectionPopover.hidden) {
         hideSelectionPopover(dom);
+      } else if (isLegalModalOpen(dom)) {
+        closeLegalModal(dom);
       } else if (isShortcutsModalOpen(dom)) {
         closeShortcutsModal(dom);
       } else if (dom.searchWidget.classList.contains("active")) {

@@ -3,6 +3,7 @@ export const APP_VERSION = '1.0.0'
 export const WORDS_PER_MINUTE = 225
 
 export const WEB_APP_URL = 'https://anagnosi.vercel.app'
+export const GITHUB_REPO_URL = 'https://github.com/henaorth16/Anagnosi'
 export const CHROME_RELEASES_URL = 'https://github.com/henaorth16/Anagnosi/releases'
 export const FIREFOX_ADDON_URL = 'https://addons.mozilla.org/en-US/firefox/addon/anagnosi-document-reader/'
 

@@ -116,6 +116,15 @@ export function buildDom() {
       "btn-shortcuts-close",
     ) as HTMLButtonElement,
     shortcutsModal: document.getElementById("shortcuts-modal") as HTMLElement,
+    legalModal: document.getElementById("legal-modal") as HTMLElement,
+    legalModalTitle: document.getElementById(
+      "legal-modal-title",
+    ) as HTMLElement,
+    legalModalBody: document.getElementById("legal-modal-body") as HTMLElement,
+    btnLegalClose: document.getElementById(
+      "btn-legal-close",
+    ) as HTMLButtonElement,
+    landingFooter: document.getElementById("landing-footer") as HTMLElement,
     btnReadingRuler: document.getElementById(
       "btn-reading-ruler",
     ) as HTMLButtonElement,

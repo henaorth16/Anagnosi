@@ -1,10 +1,15 @@
 import "./style.css";
+import { isExtensionContext } from "./shared/browser";
 import {
   CHROME_RELEASES_URL,
   FIREFOX_ADDON_URL,
   WEB_APP_URL,
 } from "./shared/constants";
 import { FILE_INPUT_ACCEPT } from "./shared/fileTypes";
+import {
+  renderLegalLinksHtml,
+  resolveLegalPageFromLocation,
+} from "./shared/legalContent";
 import { inject } from "@vercel/analytics";
 import { state } from "./lib/state";
 import { buildDom } from "./lib/dom";
@@ -14,6 +19,7 @@ import {
   bindEvents,
   initSessionOrLanding,
   loadFromQueryParam,
+  openLegalModal,
 } from "./lib/services";
 import { initTTS } from "./lib/tts";
 
@@ -318,6 +324,10 @@ appEl.innerHTML = `
             </div>
             <div id="recent-docs-list" class="recent-docs-list"></div>
           </section>
+          <footer id="landing-footer" class="landing-footer">
+            <span class="landing-footer-note">100% client-side parsing · Your files stay on your device</span>
+            ${renderLegalLinksHtml()}
+          </footer>
         </div>
 
         <div id="loading-view" class="spinner-container" style="display:none;" role="status" aria-live="polite">
@@ -358,6 +368,21 @@ appEl.innerHTML = `
       </div>
     </div>
 
+    <div id="legal-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title" hidden>
+      <div class="modal-dialog modal-dialog--wide">
+        <div class="modal-header">
+          <h2 id="legal-modal-title" class="modal-title">Privacy Policy</h2>
+          <button id="btn-legal-close" type="button" class="search-btn" aria-label="Close legal and security dialog">${icons.close}</button>
+        </div>
+        <div class="legal-modal-tabs" role="tablist" aria-label="Policy and security sections">
+          <button type="button" role="tab" class="legal-tab-btn" data-legal-tab="privacy" aria-selected="false">Privacy</button>
+          <button type="button" role="tab" class="legal-tab-btn" data-legal-tab="terms" aria-selected="false">Terms</button>
+          <button type="button" role="tab" class="legal-tab-btn" data-legal-tab="security" aria-selected="false">Security</button>
+        </div>
+        <div id="legal-modal-body" class="legal-modal-body"></div>
+      </div>
+    </div>
+
     <div id="selection-popover" class="selection-popover" role="toolbar" aria-label="Text selection actions" hidden>
       <div class="selection-popover-row">
         <button type="button" class="hl-swatch hl-swatch--yellow" data-hl-color="yellow" title="Highlight yellow" aria-label="Highlight yellow"></button>
@@ -387,12 +412,20 @@ function init() {
   bindEvents(dom, state);
 
   const params = new URLSearchParams(window.location.search);
+  const legalPage = resolveLegalPageFromLocation();
+
   if (params.has("file") || params.get("local") === "1") {
     loadFromQueryParam(dom, state);
   } else {
     void initSessionOrLanding(dom, state);
   }
+
+  if (legalPage) {
+    openLegalModal(dom, legalPage, { fromRoute: true });
+  }
 }
 
 init();
-inject();
+if (!isExtensionContext()) {
+  inject();
+}
