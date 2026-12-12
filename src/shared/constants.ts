@@ -4,7 +4,7 @@ export const WORDS_PER_MINUTE = 225
 
 export const WEB_APP_URL = 'https://anagnosi.vercel.app'
 export const CHROME_RELEASES_URL = 'https://github.com/henaorth16/Anagnosi/releases'
-export const FIREFOX_ADDON_URL = 'https://addons.mozilla.org/en-US/firefox/addon/anagnosi-file-reader/'
+export const FIREFOX_ADDON_URL = 'https://addons.mozilla.org/en-US/firefox/addon/anagnosi-document-reader/'
 
 export const STORAGE_KEYS = {
   THEME:                'anagnosi-theme',

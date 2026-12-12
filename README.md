@@ -3,7 +3,7 @@
 A browser extension and web app that lets you open and read **Word, Excel, PowerPoint, OpenDocument, RTF, CSV, Markdown, and plain text files** directly inside your browser — no upload, no server, no third-party service. Everything is parsed and rendered locally on your device.
 
 - **Web App (no install):** [anagnosi.vercel.app](https://anagnosi.vercel.app)
-- **Firefox Add-on:** [Anagnosi on Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/anagnosi-file-reader/)
+- **Firefox Add-on:** [Anagnosi on Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/anagnosi-document-reader/)
 - **Chrome / Chromium Releases:** [GitHub Releases](https://github.com/henaorth16/Anagnosi/releases)
 
 ---
@@ -82,7 +82,7 @@ No coding tools or terminal needed:
 
 ### Firefox
 
-- **Recommended:** Install directly from [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/anagnosi-file-reader/).
+- **Recommended:** Install directly from [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/anagnosi-document-reader/).
 - **From source (temporary add-on):**
   ```bash
   npm install
