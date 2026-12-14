@@ -39,6 +39,7 @@ export function buildDom() {
       "document-title-header",
     ) as HTMLElement,
     landingView: document.getElementById("landing-view") as HTMLElement,
+    aboutView: document.getElementById("about-view") as HTMLElement,
     loadingView: document.getElementById("loading-view") as HTMLElement,
     loadingText: document.getElementById("loading-text") as HTMLElement,
     dropZone: document.getElementById("drop-zone") as HTMLElement,

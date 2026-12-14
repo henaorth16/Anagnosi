@@ -3,8 +3,14 @@ import { isExtensionContext } from "./shared/browser";
 import {
   CHROME_RELEASES_URL,
   FIREFOX_ADDON_URL,
+  GITHUB_REPO_URL,
   WEB_APP_URL,
 } from "./shared/constants";
+import {
+  GITHUB_ICON_SVG,
+  aboutPageHref,
+  resolveAboutFromLocation,
+} from "./shared/aboutContent";
 import { FILE_INPUT_ACCEPT } from "./shared/fileTypes";
 import {
   renderLegalLinksHtml,
@@ -19,6 +25,7 @@ import {
   bindEvents,
   initSessionOrLanding,
   loadFromQueryParam,
+  openAboutPage,
   openLegalModal,
 } from "./lib/services";
 import { initTTS } from "./lib/tts";
@@ -57,6 +64,7 @@ const icons = {
   globe: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
   extension: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg>`,
   externalLink: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+  github: GITHUB_ICON_SVG,
 };
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
@@ -83,6 +91,9 @@ appEl.innerHTML = `
         No document open
       </div>
       <div class="header-actions">
+        <a id="link-github-header" href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-icon" title="View source on GitHub" aria-label="View Anágnosi on GitHub">
+          ${icons.github}
+        </a>
         <button id="btn-search-toggle" type="button" class="btn btn-icon" title="Search inside document (Ctrl/Cmd+F)" aria-label="Search inside document" aria-expanded="false" disabled>
           ${icons.search}
         </button>
@@ -326,9 +337,20 @@ appEl.innerHTML = `
           </section>
           <footer id="landing-footer" class="landing-footer">
             <span class="landing-footer-note">100% client-side parsing · Your files stay on your device</span>
-            ${renderLegalLinksHtml()}
+            <div class="landing-footer-links">
+              <a href="${aboutPageHref()}" data-about-page="true" class="legal-inline-link">About</a>
+              <span class="legal-link-sep" aria-hidden="true">·</span>
+              ${renderLegalLinksHtml()}
+              <span class="legal-link-sep" aria-hidden="true">·</span>
+              <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer" class="landing-footer-github" title="View source on GitHub" aria-label="Anágnosi on GitHub">
+                ${icons.github}
+                <span>GitHub</span>
+              </a>
+            </div>
           </footer>
         </div>
+
+        <section id="about-view" class="about-view" aria-label="About Anágnosi" hidden></section>
 
         <div id="loading-view" class="spinner-container" style="display:none;" role="status" aria-live="polite">
           <div class="spinner" aria-hidden="true"></div>
@@ -413,9 +435,12 @@ function init() {
 
   const params = new URLSearchParams(window.location.search);
   const legalPage = resolveLegalPageFromLocation();
+  const isAboutRoute = resolveAboutFromLocation();
 
   if (params.has("file") || params.get("local") === "1") {
     loadFromQueryParam(dom, state);
+  } else if (isAboutRoute) {
+    openAboutPage(dom, state, { updateHistory: false });
   } else {
     void initSessionOrLanding(dom, state);
   }

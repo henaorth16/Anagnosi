@@ -24,6 +24,11 @@ import {
   type LegalPageId,
 } from "../shared/legalContent";
 import {
+  aboutPageHref,
+  renderAboutContent,
+  resolveAboutFromLocation,
+} from "../shared/aboutContent";
+import {
   SUPPORTED_EXTENSIONS,
   detectFormat,
   type SupportedFormat,
@@ -252,6 +257,9 @@ export function initCrossAwareness(dom: Dom) {
         <a href="${WEB_APP_URL}" target="_blank" rel="noopener noreferrer" class="btn cross-platform-link">
           Open anagnosi.vercel.app ↗
         </a>
+        <div class="cross-platform-about-row">
+          <a href="${aboutPageHref(true)}" data-about-page="true" class="legal-inline-link">About Anágnosi</a>
+        </div>
         ${renderLegalLinksHtml(true, "cross-platform-legal-links")}
       `;
     }
@@ -288,6 +296,9 @@ export function initCrossAwareness(dom: Dom) {
       <p class="cross-platform-note">Auto-open document links and local files directly in your browser.</p>
       <div class="cross-platform-links">
         ${firefox ? firefoxLink + chromeLink : chromeLink + firefoxLink}
+      </div>
+      <div class="cross-platform-about-row">
+        <a href="${aboutPageHref(false)}" data-about-page="true" class="legal-inline-link">About Anágnosi</a>
       </div>
       ${renderLegalLinksHtml(false, "cross-platform-legal-links")}
     `;
@@ -538,6 +549,7 @@ export async function loadDocument(
   flushScrollPosition(dom, state);
   hideLocalFileNotice(dom);
   resetTTS(dom, state);
+  closeAboutPage(dom, state, { restoreView: false });
 
   dom.landingView.style.display = "none";
   dom.documentPaper.style.display = "none";
@@ -661,6 +673,7 @@ export function showLanding(dom: Dom, state: AppState) {
   flushScrollPosition(dom, state);
   hideSelectionPopover(dom);
   resetTTS(dom, state);
+  closeAboutPage(dom, state, { restoreView: false });
   dom.loadingView.style.display = "none";
   dom.documentPaper.style.display = "none";
   dom.readingRuler?.classList.remove("active");
@@ -1015,6 +1028,86 @@ export function closeSearch(dom: Dom) {
 let lastFocusedBeforeModal: HTMLElement | null = null;
 let titleBeforeLegalModal: string | null = null;
 let legalModalOpenedFromRoute = false;
+let titleBeforeAboutPage: string | null = null;
+
+export function isAboutPageOpen(dom: Dom): boolean {
+  return Boolean(dom.aboutView && !dom.aboutView.hidden);
+}
+
+export function openAboutPage(
+  dom: Dom,
+  state: AppState,
+  options: { updateHistory?: boolean } = {},
+) {
+  if (!dom.aboutView) return;
+  if (isShortcutsModalOpen(dom)) closeShortcutsModal(dom);
+  if (isLegalModalOpen(dom)) closeLegalModal(dom);
+
+  hideSelectionPopover(dom);
+  dom.readingRuler?.classList.remove("active");
+  dom.landingView.style.display = "none";
+  dom.loadingView.style.display = "none";
+  dom.documentPaper.style.display = "none";
+
+  const hasOpenDoc = Boolean(
+    state.currentDocId && dom.documentContent.innerHTML.trim().length > 0,
+  );
+  dom.aboutView.innerHTML = renderAboutContent({
+    inExtension: isExtensionContext(),
+    hasOpenDocument: hasOpenDoc,
+    openDocumentName: state.fileName,
+  });
+  dom.aboutView.hidden = false;
+  dom.canvas.scrollTop = 0;
+
+  if (titleBeforeAboutPage === null) {
+    titleBeforeAboutPage = document.title;
+  }
+  document.title = "About – Anágnosi";
+
+  if (options.updateHistory !== false && !isExtensionContext()) {
+    if (!resolveAboutFromLocation()) {
+      window.history.pushState({ page: "about" }, "", "/about");
+    }
+  }
+}
+
+export function closeAboutPage(
+  dom: Dom,
+  state: AppState,
+  options: { restoreView?: boolean; updateHistory?: boolean } = {},
+) {
+  if (!dom.aboutView) return;
+  const wasOpen = isAboutPageOpen(dom);
+  dom.aboutView.hidden = true;
+
+  if (titleBeforeAboutPage !== null) {
+    document.title = titleBeforeAboutPage;
+    titleBeforeAboutPage = null;
+  }
+
+  if (
+    options.updateHistory !== false &&
+    !isExtensionContext() &&
+    resolveAboutFromLocation()
+  ) {
+    window.history.replaceState(null, "", "/");
+  }
+
+  if (wasOpen && options.restoreView !== false) {
+    const hasOpenDoc = Boolean(
+      state.currentDocId && dom.documentContent.innerHTML.trim().length > 0,
+    );
+    if (hasOpenDoc) {
+      dom.documentPaper.style.display = "block";
+      syncReadingRulerVisibility(dom, state);
+    } else {
+      dom.landingView.style.display = "flex";
+      void renderRecentDocuments(dom, state);
+    }
+    dom.canvas.scrollTop = 0;
+  }
+}
 
 export function toggleSidebar(dom: Dom, state: AppState) {
   state.sidebarOpen = !state.sidebarOpen;
@@ -1285,9 +1378,36 @@ export function bindEvents(dom: Dom, state: AppState) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
       return;
     }
-    const trigger = (e.target as HTMLElement).closest<HTMLElement>(
-      "[data-legal-page]",
-    );
+    const target = e.target as HTMLElement;
+
+    const aboutTrigger = target.closest<HTMLElement>("[data-about-page]");
+    if (aboutTrigger) {
+      e.preventDefault();
+      if (isAboutPageOpen(dom)) {
+        closeAboutPage(dom, state);
+      } else {
+        openAboutPage(dom, state);
+      }
+      return;
+    }
+
+    const aboutActionBtn = target.closest<HTMLElement>("[data-about-action]");
+    if (aboutActionBtn) {
+      const action = aboutActionBtn.getAttribute("data-about-action");
+      if (action === "back-to-doc") {
+        closeAboutPage(dom, state);
+      } else if (action === "go-home") {
+        showLanding(dom, state);
+      } else if (action === "try-sample") {
+        closeAboutPage(dom, state, { restoreView: false });
+        void loadSampleDoc(dom, state);
+      } else if (action === "open-file") {
+        dom.fileInput.click();
+      }
+      return;
+    }
+
+    const trigger = target.closest<HTMLElement>("[data-legal-page]");
     const page = trigger?.getAttribute("data-legal-page") as
       | LegalPageId
       | undefined;
@@ -1296,7 +1416,18 @@ export function bindEvents(dom: Dom, state: AppState) {
     openLegalModal(dom, page);
   });
 
+  window.addEventListener("popstate", () => {
+    if (resolveAboutFromLocation()) {
+      openAboutPage(dom, state, { updateHistory: false });
+    } else if (isAboutPageOpen(dom)) {
+      closeAboutPage(dom, state, { updateHistory: false });
+    }
+  });
+
   window.addEventListener("hashchange", () => {
+    if (resolveAboutFromLocation()) {
+      openAboutPage(dom, state, { updateHistory: false });
+    }
     const page = resolveLegalPageFromLocation();
     if (page) openLegalModal(dom, page, { fromRoute: true });
   });
