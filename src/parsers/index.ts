@@ -25,6 +25,10 @@ export async function parseFile(
       const { parseDocx } = await import("./parseDocx");
       return parseDocx(arrayBuffer);
     }
+    case "pdf": {
+      const { parsePdf } = await import("./parsePdf");
+      return parsePdf(arrayBuffer);
+    }
     case "xlsx":
     case "ods":
     case "csv": {

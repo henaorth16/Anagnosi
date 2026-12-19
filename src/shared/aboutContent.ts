@@ -96,7 +96,7 @@ export function renderAboutContent(options: AboutRenderOptions = {}): string {
         <h1 class="about-title">About Anágnosi</h1>
         <p class="about-lead">
           Named after the Greek word <em>ἀνάγνωσις</em> (&ldquo;reading&rdquo;), Anágnosi lets you open
-          and read Word, Excel, PowerPoint, OpenDocument, RTF, CSV, Markdown, and plain text files
+          and read PDF, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, Markdown, and plain text files
           directly inside your browser — <strong>with zero uploads, zero servers, and complete privacy</strong>.
         </p>
         <div class="about-cta-row">
@@ -190,7 +190,7 @@ export function renderAboutContent(options: AboutRenderOptions = {}): string {
           <h2 id="about-platforms-heading" class="about-section-title">Use Everywhere</h2>
           <p>
             No installation is required for the Web App — drag and drop a file right in your browser.
-            Want automatic link interception for <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>,
+            Want automatic link interception for <code>.pdf</code>, <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>,
             <code>.rtf</code>, and OpenDocument URLs? Install the browser extension.
           </p>
           <div class="about-platform-links">

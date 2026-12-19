@@ -2069,6 +2069,12 @@ body.theme-oled .document-content tr:nth-child(even) {
   background: rgba(234, 88, 12, 0.08);
 }
 
+.recent-doc-badge--pdf {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.25);
+  background: rgba(220, 38, 38, 0.08);
+}
+
 .recent-doc-badge--rtf {
   color: #9333ea;
   border-color: rgba(147, 51, 234, 0.25);
@@ -3195,4 +3201,38 @@ body.theme-high-contrast .popover-action-btn--primary {
   .about-lead {
     font-size: 0.94rem;
   }
+}
+
+/* ─── PDF ──────────────────────────────────────────────────────────────── */
+
+.doc-format-pdf .pdf-page + .pdf-page {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.doc-format-pdf .pdf-page-number {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0.7;
+  margin-bottom: 0.75rem;
+  user-select: none;
+}
+
+.doc-format-pdf .pdf-page-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: #fff;
+}
+
+.doc-format-pdf .pdf-page-empty {
+  color: var(--text-muted);
+  font-style: italic;
 }
