@@ -521,6 +521,7 @@ export function showLocalFileFallback(
 /** Loading-message labels per format — shown in the spinner during parse */
 export const LOADING_LABELS: Record<SupportedFormat, string> = {
   docx: "Parsing Word document…",
+  pdf: "Extracting PDF text…",
   xlsx: "Parsing Excel spreadsheet…",
   pptx: "Parsing PowerPoint presentation…",
   rtf: "Parsing RTF document…",

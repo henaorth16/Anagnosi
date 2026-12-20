@@ -1,6 +1,6 @@
 # Anágnosi – Document Reader
 
-A browser extension and web app that lets you open and read **Word, Excel, PowerPoint, OpenDocument, RTF, CSV, Markdown, and plain text files** directly inside your browser — no upload, no server, no third-party service. Everything is parsed and rendered locally on your device.
+A browser extension and web app that lets you open and read **PDF, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, Markdown, and plain text files** directly inside your browser — no upload, no server, no third-party service. Everything is parsed and rendered locally on your device.
 
 - **Web App (no install):** [anagnosi.vercel.app](https://anagnosi.vercel.app)
 - **Firefox Add-on:** [Anagnosi on Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/anagnosi-document-reader/)
@@ -12,6 +12,7 @@ A browser extension and web app that lets you open and read **Word, Excel, Power
 
 | Format                  | Extension | Auto-Intercept URLs | Notes                                                                                          |
 | ----------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| PDF                     | `.pdf`    | ✅                  | Text extracted and reflowed (headings, paragraphs) via [pdf.js](https://mozilla.github.io/pdf.js/); scanned pages shown as images |
 | Microsoft Word          | `.docx`   | ✅                  | Full text, headings, tables, images via [Mammoth](https://github.com/mwilliamson/mammoth.js)  |
 | Microsoft Excel         | `.xlsx`   | ✅                  | All worksheets rendered as scrollable tables via [SheetJS](https://sheetjs.com/)               |
 | Microsoft PowerPoint    | `.pptx`   | ✅                  | Each slide rendered as a card — titles, body text, speaker notes                               |
@@ -28,7 +29,7 @@ A browser extension and web app that lets you open and read **Word, Excel, Power
 ## Features
 
 - **Drag & drop, file picker, or sample document** — open local files instantly or try the built-in sample
-- **Auto-intercept navigation (Extension)** — clicking or navigating to a `.docx`, `.xlsx`, `.pptx`, `.rtf`, `.odt`, `.ods`, or `.odp` link opens it directly in the reader instead of downloading
+- **Auto-intercept navigation (Extension)** — clicking or navigating to a `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.rtf`, `.odt`, `.ods`, or `.odp` link opens it directly in the reader instead of downloading
 - **Zero upload** — all parsing runs locally in your browser; your files never leave your device
 - **Lazy-loaded parsers** — each format's parser module is loaded only when needed, keeping the initial shell fast
 - **Read Aloud (Text to Speech)** — cross-browser Web Speech API reader with voice selection, playback speed (`0.5x–2.0x`), pitch (`0.5–1.5`), block-by-block navigation, and "Listen" from any text selection

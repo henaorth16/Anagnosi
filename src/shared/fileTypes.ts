@@ -5,6 +5,7 @@
 
 export type SupportedFormat =
   | "docx"
+  | "pdf"
   | "xlsx"
   | "pptx"
   | "rtf"
@@ -24,6 +25,12 @@ export interface FormatInfo {
 }
 
 export const FORMAT_MAP: Record<SupportedFormat, FormatInfo> = {
+  pdf: {
+    ext: "pdf",
+    label: "PDF Document",
+    mimeType: "application/pdf",
+    description: "Portable Document Format (.pdf)",
+  },
   docx: {
     ext: "docx",
     label: "Word Document",
@@ -91,6 +98,7 @@ export const FORMAT_MAP: Record<SupportedFormat, FormatInfo> = {
 
 export const SUPPORTED_EXTENSIONS: SupportedFormat[] = [
   "docx",
+  "pdf",
   "xlsx",
   "pptx",
   "rtf",
@@ -104,6 +112,7 @@ export const SUPPORTED_EXTENSIONS: SupportedFormat[] = [
 
 /** Formats intercepted automatically by browser navigation rules. */
 export const INTERCEPT_EXTENSIONS: SupportedFormat[] = [
+  "pdf",
   "docx",
   "xlsx",
   "pptx",
